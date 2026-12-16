@@ -8,7 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://dbyzwdogpyebogostfin.supabase.co">
-<link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
@@ -97,9 +96,6 @@
   @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
   .last-sale { background: rgba(227, 24, 55, 0.1); border-left: 3px solid var(--red); padding: 8px 12px; font-size: 11px; display: inline-flex; align-items: center; gap: 8px; }
   @media (min-width: 768px) { .last-sale { font-size: 12px; padding: 8px 16px; } }
-  @media (max-width: 767px) { .hide-mobile { display: none !important; } }
-  
-  /* Checkout modal */
   .checkout-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 150; align-items: flex-end; justify-content: center; }
   @media (min-width: 768px) { .checkout-modal { align-items: center; } }
   .checkout-modal.active { display: flex; }
@@ -413,7 +409,6 @@
 <!-- CHECKOUT MODAL -->
 <div class="checkout-modal" id="checkoutModal">
   <div class="checkout-content">
-    <!-- STEP 1: Datos del cliente -->
     <div class="checkout-step active" id="checkoutStep1">
       <div class="p-5 md:p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
         <h2 class="display text-xl md:text-2xl">Checkout</h2>
@@ -496,7 +491,6 @@
       </div>
     </div>
 
-    <!-- STEP 2: Confirmación -->
     <div class="checkout-step" id="checkoutStep2">
       <div class="p-5 md:p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
         <h2 class="display text-xl md:text-2xl">Confirmar pedido</h2>
@@ -533,7 +527,6 @@
       </div>
     </div>
 
-    <!-- STEP 3: Éxito -->
     <div class="checkout-step" id="checkoutStep3">
       <div class="p-5 md:p-6 text-center">
         <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -604,7 +597,6 @@ let currentFilter = 'all';
 let currentBrand = null;
 let selectedPayment = null;
 
-// Cantones por provincia
 const cantones = {
   'San José': ['San José', 'Escazú', 'Desamparados', 'Puriscal', 'Tarrazú', 'Aserrí', 'Mora', 'Goicoechea', 'Santa Ana', 'Alajuelita', 'Vázquez de Coronado', 'Acosta', 'Tibás', 'Moravia', 'Montes de Oca', 'Turrubares', 'Dota', 'Curridabat', 'Pérez Zeledón', 'León Cortés Castro'],
   'Alajuela': ['Alajuela', 'San Ramón', 'Grecia', 'San Mateo', 'Atenas', 'Naranjo', 'Palmares', 'Poás', 'Orotina', 'San Carlos', 'Zarcero', 'Sarchí', 'Upala', 'Los Chiles', 'Guatuso', 'Río Cuarto'],
@@ -698,9 +690,7 @@ function applyConfig() {
   igGrid.innerHTML = igHtml.join('');
 
   if (config.instagram_url) document.getElementById('instagramLink').href = config.instagram_url;
-  if (config.whatsapp_numero) {
-    document.getElementById('whatsappLink').href = `https://wa.me/${config.whatsapp_numero}?text=Hola%20BYK,%20quiero%20info%20sobre%20un%20producto`;
-  }
+  if (config.whatsapp_numero) document.getElementById('whatsappLink').href = `https://wa.me/${config.whatsapp_numero}?text=Hola%20BYK,%20quiero%20info%20sobre%20un%20producto`;
 }
 
 // ==================== PRODUCTOS ====================
@@ -979,19 +969,14 @@ function updateCart() {
 
 // ==================== CHECKOUT ====================
 function openCheckout() {
-  if (cart.length === 0) {
-    showToast('Tu bolsa está vacía');
-    return;
-  }
+  if (cart.length === 0) { showToast('Tu bolsa está vacía'); return; }
   toggleCart();
   document.getElementById('checkoutModal').classList.add('active');
   showCheckoutStep(1);
   updateCheckoutTotals();
 }
 
-function closeCheckout() {
-  document.getElementById('checkoutModal').classList.remove('active');
-}
+function closeCheckout() { document.getElementById('checkoutModal').classList.remove('active'); }
 
 function showCheckoutStep(step) {
   document.querySelectorAll('.checkout-step').forEach(s => s.classList.remove('active'));
@@ -1009,20 +994,10 @@ function goToStep2() {
   const canton = document.getElementById('chk-canton').value;
   const direccion = document.getElementById('chk-direccion').value.trim();
 
-  if (!nombre || !apellido || !email || !telefono) {
-    showToast('Completá todos los datos personales');
-    return;
-  }
-  if (!provincia || !canton || !direccion) {
-    showToast('Completá la dirección de envío');
-    return;
-  }
-  if (!selectedPayment) {
-    showToast('Seleccioná un método de pago');
-    return;
-  }
+  if (!nombre || !apellido || !email || !telefono) { showToast('Completá todos los datos personales'); return; }
+  if (!provincia || !canton || !direccion) { showToast('Completá la dirección de envío'); return; }
+  if (!selectedPayment) { showToast('Seleccioná un método de pago'); return; }
 
-  // Mostrar resumen
   document.getElementById('summary-cliente').innerHTML = `<strong>${nombre} ${apellido}</strong><br/>${email}<br/>${telefono}`;
   document.getElementById('summary-direccion').textContent = `${direccion}, ${canton}, ${provincia}`;
 
@@ -1127,7 +1102,7 @@ async function confirmOrder() {
     const { data: pedidoData, error: pedidoError } = await sb.from('pedidos').insert([pedido]).select().single();
     if (pedidoError) throw new Error('Error creando pedido: ' + pedidoError.message);
 
-    // 2. Insertar items y descontar stock
+    // 2. Insertar items
     const items = cart.map(item => ({
       pedido_id: pedidoData.id,
       producto_id: item.id,
@@ -1144,9 +1119,20 @@ async function confirmOrder() {
     const { error: itemsError } = await sb.from('pedido_items').insert(items);
     if (itemsError) throw new Error('Error guardando items: ' + itemsError.message);
 
-    // 3. Descontar stock
+    // 3. Descontar stock (leer primero, luego actualizar)
     for (const item of cart) {
-      await sb.from('productos').update({ stock: sb.sql`stock - ${item.qty}` }).eq('id', item.id);
+      const { data: producto, error: prodError } = await sb.from('productos').select('stock').eq('id', item.id).single();
+      if (prodError) {
+        console.error('Error leyendo stock:', prodError);
+        continue;
+      }
+      
+      const nuevoStock = Math.max(0, producto.stock - item.qty);
+      
+      const { error: updateError } = await sb.from('productos').update({ stock: nuevoStock }).eq('id', item.id);
+      if (updateError) {
+        console.error('Error actualizando stock:', updateError);
+      }
     }
 
     // 4. Generar mensaje WhatsApp
@@ -1232,7 +1218,6 @@ function showToast(message) {
   setTimeout(() => toast.classList.remove('show'), 3000);
 }
 
-// Cerrar modal al tocar fuera
 document.getElementById('checkoutModal').addEventListener('click', function(e) {
   if (e.target === this) closeCheckout();
 });
