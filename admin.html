@@ -239,9 +239,8 @@ const SUPABASE_URL = 'https://dbyzwdogpyebogostfin.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRieXp3ZG9ncHllYm9nb3N0ZmluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Mjg4NzEsImV4cCI6MjExMjAwNDg3MX0.r1XqBjwZEV9w11jkD4CzaTQFwWoGiJ7Wk23q0i20EF8';
 const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRieXp3ZG9ncHllYm9nb3N0ZmluIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjQyODg3MSwiZXhwIjoyMTEyMDA0ODcxfQ.3wdEGt9Z8Tuo-aiBzNTn5rQegtq4pvXJ0dKO5LmttmA';
 
-const R2_ENDPOINT = 'https://5604a8dceb9c6596965709ae894fbba5.r2.cloudflarestorage.com';
-const R2_BUCKET = 'byk-productos';
 const R2_PUBLIC_URL = 'https://pub-0a580c8e453c4481bde93b435e27d5b6.r2.dev';
+const WORKER_URL = 'https://byk-upload.byktiendacr.workers.dev';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
@@ -251,7 +250,7 @@ let selectedTallas = [];
 let selectedColores = [];
 
 console.log('✅ Script cargado');
-console.log('R2_PUBLIC_URL:', R2_PUBLIC_URL);
+console.log('Worker URL:', WORKER_URL);
 
 // ==================== LOGIN ====================
 async function doLogin() {
@@ -432,19 +431,16 @@ async function editProduct(id) {
   document.getElementById('prod-nuevo').checked = data.es_nuevo || false;
   document.getElementById('prod-trending').checked = data.es_trending || false;
 
-  // Cargar tallas
   selectedTallas = data.tallas || [];
   document.querySelectorAll('.size-option').forEach(el => {
     el.classList.toggle('selected', selectedTallas.includes(el.dataset.value));
   });
 
-  // Cargar colores
   selectedColores = data.colores || [];
   document.querySelectorAll('.color-option').forEach(el => {
     el.classList.toggle('selected', selectedColores.includes(el.dataset.value));
   });
 
-  // Cargar imágenes
   uploadedImages = data.imagenes || [];
   renderImagePreviews();
 
@@ -462,7 +458,7 @@ async function deleteProduct(id) {
   loadProducts();
 }
 
-// ==================== IMÁGENES CON R2 ====================
+// ==================== IMÁGENES VIA WORKER ====================
 function setupImageUpload() {
   const input = document.getElementById('imageInput');
   if (!input) {
@@ -471,6 +467,7 @@ function setupImageUpload() {
   }
   
   console.log('✅ Input de imágenes encontrado');
+  console.log('🔗 Worker URL:', WORKER_URL);
   
   input.addEventListener('change', async function(event) {
     console.log('📸 Evento change disparado');
@@ -514,31 +511,29 @@ function setupImageUpload() {
 
       const baseName = file.name.replace(/\.[^.]+$/, '').replace(/\s+/g, '-').toLowerCase();
       const fileName = `${Date.now()}-${baseName}.${finalExt}`;
-      const uploadUrl = `${R2_ENDPOINT}/${R2_BUCKET}/${fileName}`;
 
-      console.log('📤 Subiendo a R2...');
-      console.log('URL:', uploadUrl);
-      console.log('Content-Type:', finalType);
-      console.log('Tamaño:', finalBlob.size, 'bytes');
+      console.log('📤 Enviando al Worker:', fileName);
+      console.log('URL completa:', `${WORKER_URL}?file=${encodeURIComponent(fileName)}`);
 
       try {
-        const response = await fetch(uploadUrl, {
-          method: 'PUT',
+        const response = await fetch(`${WORKER_URL}?file=${encodeURIComponent(fileName)}`, {
+          method: 'POST',
           headers: { 'Content-Type': finalType },
           body: finalBlob
         });
 
-        console.log('📥 Respuesta de R2:', response.status, response.statusText);
+        console.log('📥 Respuesta del Worker:', response.status, response.statusText);
 
         if (!response.ok) {
           const errorText = await response.text();
-          console.error('❌ Error de R2:', errorText);
+          console.error('❌ Error del Worker:', errorText);
           throw new Error(`Error ${response.status}: ${errorText}`);
         }
 
-        const publicUrl = `${R2_PUBLIC_URL}/${fileName}`;
-        uploadedImages.push(publicUrl);
-        console.log('✅ Imagen subida exitosamente:', publicUrl);
+        const data = await response.json();
+        console.log('✅ Imagen subida:', data.url);
+        
+        uploadedImages.push(data.url);
         console.log('Total de imágenes:', uploadedImages.length);
       } catch (err) {
         console.error('❌ Error subiendo imagen:', err);
@@ -580,7 +575,7 @@ function renderImagePreviews() {
   
   container.innerHTML = uploadedImages.map((url, index) => `
     <div class="image-preview">
-      <img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;"/>
+      <img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;" onerror="this.style.background='#fee2e2'"/>
       <button onclick="removeImage(${index})" style="position:absolute;top:-8px;right:-8px;background:#e31837;color:white;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;border:none;">×</button>
     </div>
   `).join('');
