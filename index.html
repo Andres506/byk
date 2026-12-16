@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BYK — Original no se hace, se nace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<style>
+  :root { --bg: #ffffff; --fg: #0a0a0a; --red: #e31837; --gray: #f5f5f5; --muted: #666666; --border: #e5e5e5; }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--fg); font-family: 'Inter', sans-serif; overflow-x: hidden; }
+  .display { font-family: 'Chakra Petch', sans-serif; font-weight: 700; letter-spacing: -0.01em; }
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: var(--gray); }
+  ::-webkit-scrollbar-thumb { background: var(--fg); }
+  
+  .scroll-progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--red); z-index: 1000; width: 0%; transition: width 0.1s; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .product-card { background: var(--bg); transition: all 0.3s; position: relative; cursor: pointer; }
+  .product-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+  .product-card img { transition: transform 0.4s; }
+  .product-card:hover img { transform: scale(1.05); }
+  .product-card .badge { position: absolute; top: 12px; left: 12px; background: var(--red); color: white; padding: 4px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; z-index: 2; }
+  .product-card .badge-low-stock { position: absolute; top: 12px; right: 12px; background: #f59e0b; color: white; padding: 4px 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; z-index: 2; }
+  .product-card .quick-add { position: absolute; bottom: 0; left: 0; right: 0; background: var(--fg); color: white; padding: 12px; text-align: center; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; transform: translateY(100%); transition: transform 0.3s; }
+  .product-card:hover .quick-add { transform: translateY(0); }
+  .cat-card { position: relative; overflow: hidden; background: var(--gray); }
+  .cat-card img { transition: transform 0.5s; }
+  .cat-card:hover img { transform: scale(1.08); }
+  .cat-card .overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 50%); display: flex; flex-direction: column; justify-content: flex-end; padding: 24px; color: white; }
+  .btn-primary { background: var(--fg); color: white; padding: 14px 32px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; font-size: 13px; transition: all 0.2s; display: inline-block; border: 2px solid var(--fg); cursor: pointer; }
+  .btn-primary:hover { background: var(--red); border-color: var(--red); }
+  .btn-secondary { background: transparent; color: var(--fg); padding: 12px 30px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; font-size: 13px; transition: all 0.2s; display: inline-block; border: 2px solid var(--fg); cursor: pointer; }
+  .btn-secondary:hover { background: var(--fg); color: white; }
+  .btn-red { background: var(--red); color: white; padding: 14px 32px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; font-size: 13px; transition: all 0.2s; display: inline-block; border: 2px solid var(--red); cursor: pointer; }
+  .btn-red:hover { background: var(--fg); border-color: var(--fg); }
+  .info-strip { background: var(--fg); color: white; padding: 12px 0; overflow: hidden; }
+  .info-strip-content { display: flex; animation: scroll 30s linear infinite; white-space: nowrap; }
+  @keyframes scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .brand-logo { filter: grayscale(100%); opacity: 0.5; transition: all 0.3s; cursor: pointer; }
+  .brand-logo:hover { filter: grayscale(0%); opacity: 1; }
+  .cart-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 450px; background: white; z-index: 100; transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); display: flex; flex-direction: column; box-shadow: -10px 0 40px rgba(0,0,0,0.15); }
+  .cart-drawer.open { transform: translateX(0); }
+  .cart-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 99; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .cart-overlay.open { opacity: 1; pointer-events: auto; }
+  .size-btn { border: 2px solid var(--border); padding: 10px 16px; font-weight: 600; font-size: 13px; transition: all 0.2s; cursor: pointer; background: white; }
+  .size-btn:hover { border-color: var(--fg); }
+  .size-btn.selected { background: var(--fg); color: white; border-color: var(--fg); }
+  .color-btn { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: all 0.2s; position: relative; }
+  .color-btn.selected { border-color: var(--fg); }
+  .color-btn::after { content: ''; position: absolute; inset: -6px; border: 2px solid transparent; border-radius: 50%; }
+  .color-btn.selected::after { border-color: var(--fg); }
+  .thumb { border: 2px solid transparent; cursor: pointer; transition: border-color 0.2s; }
+  .thumb.active { border-color: var(--fg); }
+  .filter-chip { padding: 8px 16px; border: 1px solid var(--border); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; background: white; }
+  .filter-chip:hover { border-color: var(--fg); }
+  .filter-chip.active { background: var(--fg); color: white; border-color: var(--fg); }
+  .reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.6s, transform 0.6s; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .qty-btn { width: 32px; height: 32px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; background: white; font-weight: 700; }
+  .qty-btn:hover { background: var(--fg); color: white; border-color: var(--fg); }
+  .form-input { width: 100%; padding: 14px 16px; border: 2px solid var(--border); font-size: 14px; outline: none; transition: border-color 0.2s; font-family: inherit; }
+  .form-input:focus { border-color: var(--fg); }
+  .mobile-menu { position: fixed; top: 0; left: 0; bottom: 0; width: 85%; max-width: 380px; background: white; z-index: 100; transform: translateX(-100%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); overflow-y: auto; }
+  .mobile-menu.open { transform: translateX(0); }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--fg); color: white; padding: 16px 24px; font-size: 14px; font-weight: 600; z-index: 200; transform: translateY(150%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 320px; }
+  .toast.show { transform: translateY(0); }
+  .ig-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  @media (max-width: 768px) { .ig-grid { grid-template-columns: repeat(3, 1fr); } }
+  .ig-item { position: relative; aspect-ratio: 1; overflow: hidden; cursor: pointer; }
+  .ig-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; }
+  .ig-item:hover img { transform: scale(1.08); }
+  .ig-item .ig-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; color: white; }
+  .ig-item:hover .ig-overlay { opacity: 1; }
+  
+  .whatsapp-btn { position: fixed; bottom: 24px; left: 24px; width: 56px; height: 56px; background: #25D366; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 90; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.4); transition: transform 0.2s; }
+  .whatsapp-btn:hover { transform: scale(1.1); }
+  
+  .live-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; display: inline-block; margin-right: 6px; animation: pulse-live 2s infinite; }
+  @keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  
+  .last-sale { background: rgba(227, 24, 55, 0.1); border-left: 3px solid var(--red); padding: 8px 16px; font-size: 12px; display: inline-flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- INFO STRIP -->
+<div class="info-strip">
+  <div class="info-strip-content">
+    <span class="text-sm px-8 font-medium">Envío gratis GMA en pedidos +₡25.000</span>
+    <span class="text-sm px-8">✦</span>
+    <span class="text-sm px-8 font-medium">Todo original · Garantizado</span>
+    <span class="text-sm px-8">✦</span>
+    <span class="text-sm px-8 font-medium">Devoluciones en 30 días</span>
+    <span class="text-sm px-8">✦</span>
+    <span class="text-sm px-8 font-medium">Paga con Sinpe · Tarjeta · PayPal</span>
+    <span class="text-sm px-8">✦</span>
+    <span class="text-sm px-8 font-medium">Envío gratis GMA en pedidos +₡25.000</span>
+    <span class="text-sm px-8">✦</span>
+    <span class="text-sm px-8 font-medium">Todo original · Garantizado</span>
+    <span class="text-sm px-8">✦</span>
+    <span class="text-sm px-8 font-medium">Devoluciones en 30 días</span>
+    <span class="text-sm px-8">✦</span>
+    <span class="text-sm px-8 font-medium">Paga con Sinpe · Tarjeta · PayPal</span>
+    <span class="text-sm px-8">✦</span>
+  </div>
+</div>
+
+<!-- NAVBAR -->
+<nav class="sticky top-0 z-50 bg-white border-b border-gray-200">
+  <div class="flex items-center justify-between px-4 md:px-12 py-4">
+    <button class="md:hidden" onclick="toggleMobileMenu()">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a href="#" onclick="showScreen('home')" class="display text-3xl md:text-4xl tracking-tighter">BYK<span class="text-[#e31837]">.</span></a>
+    <div class="hidden md:flex items-center gap-8 text-sm font-semibold">
+      <a href="#" onclick="showScreen('category', 'hombre')" class="hover:text-[#e31837] transition">Hombre</a>
+      <a href="#" onclick="showScreen('category', 'mujer')" class="hover:text-[#e31837] transition">Mujer</a>
+      <a href="#" onclick="showScreen('category', 'sneakers')" class="hover:text-[#e31837] transition">Sneakers</a>
+      <a href="#" onclick="showScreen('category', 'accesorios')" class="hover:text-[#e31837] transition">Accesorios</a>
+      <a href="#" onclick="showScreen('category', 'all')" class="hover:text-[#e31837] transition">Marcas</a>
+      <a href="#" onclick="showScreen('category', 'sale')" class="text-[#e31837] font-bold">Sale</a>
+    </div>
+    <div class="flex items-center gap-3 md:gap-4">
+      <button class="hover:text-[#e31837] transition hidden md:block">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      </button>
+      <button onclick="showScreen('account')" class="hover:text-[#e31837] transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+      </button>
+      <button onclick="toggleCart()" class="hover:text-[#e31837] transition relative">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+        <span id="cartCount" class="absolute -top-2 -right-2 bg-[#e31837] text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">0</span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobileMenu">
+  <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+    <span class="display text-2xl">BYK<span class="text-[#e31837]">.</span></span>
+    <button onclick="toggleMobileMenu()">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="p-6 space-y-4">
+    <a href="#" onclick="showScreen('category', 'hombre'); toggleMobileMenu()" class="display text-2xl block hover:text-[#e31837]">Hombre</a>
+    <a href="#" onclick="showScreen('category', 'mujer'); toggleMobileMenu()" class="display text-2xl block hover:text-[#e31837]">Mujer</a>
+    <a href="#" onclick="showScreen('category', 'sneakers'); toggleMobileMenu()" class="display text-2xl block hover:text-[#e31837]">Sneakers</a>
+    <a href="#" onclick="showScreen('category', 'accesorios'); toggleMobileMenu()" class="display text-2xl block hover:text-[#e31837]">Accesorios</a>
+    <a href="#" onclick="showScreen('category', 'all'); toggleMobileMenu()" class="display text-2xl block hover:text-[#e31837]">Marcas</a>
+    <a href="#" onclick="showScreen('category', 'sale'); toggleMobileMenu()" class="display text-2xl block text-[#e31837]">Sale</a>
+    <div class="pt-6 mt-6 border-t border-gray-200 space-y-3">
+      <a href="#" onclick="showScreen('account'); toggleMobileMenu()" class="text-sm font-semibold block">Mi cuenta</a>
+    </div>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <section class="relative h-[85vh] overflow-hidden">
+    <img src="https://images.unsplash.com/photo-1556906781-9a412961c28c?w=1920&q=80" alt="Hero" class="w-full h-full object-cover"/>
+    <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent"></div>
+    <div class="absolute inset-0 flex items-center px-6 md:px-12">
+      <div class="max-w-2xl">
+        <p class="text-white/80 text-sm font-medium mb-4">BYK · San José, Costa Rica</p>
+        <h1 class="display text-5xl md:text-8xl text-white leading-[0.95] mb-8">Original no se hace,<br/><span class="text-[#e31837]">se nace.</span></h1>
+        <p class="text-white/90 text-lg mb-8 max-w-md">Sneakers, ropa y accesorios. Todo original, con envío a todo el país.</p>
+        <div class="flex items-center gap-2 mb-6 text-white/80 text-sm">
+          <span class="live-dot"></span>
+          <span><strong id="liveViewers">23</strong> personas viendo esto ahora</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-4">
+          <a href="#" onclick="showScreen('category', 'all')" class="btn-red">Comprar ahora</a>
+          <a href="#" onclick="showScreen('category', 'sneakers')" class="btn-secondary bg-white/10 backdrop-blur-sm border-white text-white hover:bg-white hover:text-black">Ver sneakers</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="px-4 md:px-12 py-4 bg-[#f5f5f5]">
+    <div class="last-sale">
+      <span class="live-dot"></span>
+      <span id="lastSaleTicker">Última venta: Air Max Pulse · Heredia · hace 12 min</span>
+    </div>
+  </div>
+
+  <section class="px-4 md:px-12 py-16">
+    <div class="mb-12 reveal">
+      <h2 class="display text-4xl md:text-6xl leading-[1]">Compra por categoría</h2>
+      <p class="text-[#666] mt-3 max-w-md">Elegí tu carril. Tenemos de todo, pero no tenemos tiempo que perder.</p>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <a href="#" onclick="showScreen('category', 'hombre')" class="cat-card aspect-[3/4] reveal"><img src="https://images.unsplash.com/photo-1617137968427-85924c800a22?w=600&q=80" alt="Hombre"/><div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Hombre</h3><p class="text-sm font-semibold">Ver todo →</p></div></a>
+      <a href="#" onclick="showScreen('category', 'mujer')" class="cat-card aspect-[3/4] reveal" style="transition-delay: 0.1s"><img src="https://images.unsplash.com/photo-1581044777550-4cfa60707c03?w=600&q=80" alt="Mujer"/><div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Mujer</h3><p class="text-sm font-semibold">Ver todo →</p></div></a>
+      <a href="#" onclick="showScreen('category', 'sneakers')" class="cat-card aspect-[3/4] reveal" style="transition-delay: 0.2s"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80" alt="Sneakers"/><div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Sneakers</h3><p class="text-sm font-semibold">Ver todo →</p></div></a>
+      <a href="#" onclick="showScreen('category', 'accesorios')" class="cat-card aspect-[3/4] reveal" style="transition-delay: 0.3s"><img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80" alt="Accesorios"/><div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Accesorios</h3><p class="text-sm font-semibold">Ver todo →</p></div></a>
+    </div>
+  </section>
+
+  <section class="px-4 md:px-12 py-16 bg-[#f5f5f5]">
+    <div class="flex justify-between items-end mb-12 reveal">
+      <div>
+        <p class="text-sm font-semibold text-[#e31837] mb-2">Acaba de llegar</p>
+        <h2 class="display text-4xl md:text-6xl leading-[1]">New in</h2>
+        <p class="text-[#666] mt-3 text-sm">Lo que pusimos esta semana. Mañana puede no estar.</p>
+      </div>
+      <a href="#" onclick="showScreen('category', 'all')" class="hidden md:block text-sm font-bold hover:text-[#e31837] transition">Ver todo →</a>
+    </div>
+    <div id="newInGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"></div>
+  </section>
+
+  <section class="px-4 md:px-12 py-16">
+    <div class="flex justify-between items-end mb-12 reveal">
+      <div>
+        <p class="text-sm font-semibold text-[#e31837] mb-2">Lo que más se está vendiendo</p>
+        <h2 class="display text-4xl md:text-6xl leading-[1]">Trending</h2>
+        <p class="text-[#666] mt-3 text-sm">Lo que la gente está comprando esta semana.</p>
+      </div>
+      <a href="#" onclick="showScreen('category', 'all')" class="hidden md:block text-sm font-bold hover:text-[#e31837] transition">Ver todo →</a>
+    </div>
+    <div id="trendingGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"></div>
+  </section>
+
+  <section class="px-4 md:px-12 py-16 bg-black text-white">
+    <div class="mb-12 reveal">
+      <p class="text-sm font-semibold text-[#e31837] mb-2">Marcas que manejamos</p>
+      <h2 class="display text-4xl md:text-6xl leading-[1]">Shop by brand</h2>
+    </div>
+    <div class="grid grid-cols-3 md:grid-cols-6 gap-8 items-center">
+      <div class="brand-logo display text-2xl md:text-3xl text-center font-bold">NIKE</div>
+      <div class="brand-logo display text-2xl md:text-3xl text-center font-bold">ADIDAS</div>
+      <div class="brand-logo display text-2xl md:text-3xl text-center font-bold">NEW BALANCE</div>
+      <div class="brand-logo display text-2xl md:text-3xl text-center font-bold">PUMA</div>
+      <div class="brand-logo display text-2xl md:text-3xl text-center font-bold">CONVERSE</div>
+      <div class="brand-logo display text-2xl md:text-3xl text-center font-bold">VANS</div>
+    </div>
+  </section>
+
+  <section class="px-4 md:px-12 py-16">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 reveal">
+      <div>
+        <p class="text-sm font-semibold text-[#e31837] mb-2">Síguenos</p>
+        <h2 class="display text-4xl md:text-6xl leading-[1]">@byk.cr</h2>
+        <p class="text-[#666] mt-3 text-sm">Subimos lo que llega antes de que llegue a la web.</p>
+      </div>
+      <a href="https://instagram.com/byk.cr" target="_blank" class="btn-secondary flex items-center gap-2">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+        Seguir en Instagram
+      </a>
+    </div>
+    <div class="ig-grid reveal">
+      <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
+      <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
+      <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1556906781-9a412961c28c?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
+      <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
+      <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1578932750294-f5075e85f44a?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
+      <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1520256862855-398228c41684?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
+    </div>
+  </section>
+</div>
+
+<!-- CATEGORY SCREEN -->
+<div id="screen-category" class="screen">
+  <div class="px-4 md:px-12 py-8">
+    <div class="text-sm text-[#666] mb-6"><a href="#" onclick="showScreen('home')" class="hover:text-[#e31837]">Inicio</a> / <span id="categoryBreadcrumb" class="text-black font-semibold">Todos</span></div>
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
+      <div><h1 id="categoryTitle" class="display text-5xl md:text-7xl leading-[1]">Todos</h1><p id="categoryCount" class="text-sm text-[#666] mt-2">0 productos</p></div>
+      <div class="flex gap-2 flex-wrap">
+        <button class="filter-chip active" onclick="setFilter(this, 'all')">Todos</button>
+        <button class="filter-chip" onclick="setFilter(this, 'new')">Nuevo</button>
+        <button class="filter-chip" onclick="setFilter(this, 'sale')">Oferta</button>
+        <button class="filter-chip" onclick="setFilter(this, 'trending')">Trending</button>
+      </div>
+    </div>
+    <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-200">
+      <p class="text-sm text-[#666]">Ordenar por</p>
+      <select class="text-sm font-semibold outline-none cursor-pointer">
+        <option>Relevancia</option>
+        <option>Precio: menor a mayor</option>
+        <option>Precio: mayor a menor</option>
+        <option>Más nuevos</option>
+      </select>
+    </div>
+    <div id="categoryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6"></div>
+  </div>
+</div>
+
+<!-- PRODUCT SCREEN -->
+<div id="screen-product" class="screen">
+  <div class="px-4 md:px-12 py-8">
+    <div class="text-sm text-[#666] mb-6"><a href="#" onclick="showScreen('home')" class="hover:text-[#e31837]">Inicio</a> / <a href="#" onclick="showScreen('category', 'sneakers')" class="hover:text-[#e31837]">Sneakers</a> / <span id="productBreadcrumb" class="text-black font-semibold">Producto</span></div>
+    <div class="grid md:grid-cols-2 gap-8 md:gap-12">
+      <div>
+        <div class="aspect-square bg-[#f5f5f5] mb-4 overflow-hidden"><img id="mainImage" src="" alt="Product" class="w-full h-full object-cover"/></div>
+        <div class="grid grid-cols-4 gap-2" id="productThumbnails"></div>
+      </div>
+      <div>
+        <p class="text-sm text-[#666] mb-2" id="productBrand">-</p>
+        <h1 id="productTitle" class="display text-3xl md:text-5xl leading-[1] mb-4">-</h1>
+        <div class="flex items-baseline gap-3 mb-6">
+          <p id="productPrice" class="text-3xl font-black">₡0</p>
+          <p id="productOldPrice" class="text-lg text-[#666] line-through hidden">₡0</p>
+        </div>
+        <div id="stockIndicator" class="hidden mb-6"></div>
+        <p id="productDesc" class="text-[#666] leading-relaxed mb-8">-</p>
+        <div class="mb-6">
+          <p class="text-sm font-semibold mb-3">COLOR: <span id="selectedColor" class="text-[#666] font-normal">-</span></p>
+          <div class="flex gap-3" id="productColors"></div>
+        </div>
+        <div class="mb-8">
+          <div class="flex justify-between items-center mb-3"><p class="text-sm font-semibold">TALLA</p><button class="text-sm text-[#e31837] font-semibold underline">Guía de tallas</button></div>
+          <div class="grid grid-cols-5 gap-2" id="productSizes"></div>
+        </div>
+        <div class="flex flex-col gap-3 mb-8">
+          <button onclick="addToCart()" class="btn-red w-full">Añadir a la bolsa</button>
+          <button class="btn-secondary w-full">♡ Guardar en favoritos</button>
+        </div>
+        <div class="border-t border-gray-200 pt-6 space-y-4">
+          <div class="flex gap-3"><svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0"/></svg><div><p class="text-sm font-semibold">Envío gratis GMA</p><p class="text-xs text-[#666]">En pedidos mayores a ₡25.000. Entrega en 48h.</p></div></div>
+          <div class="flex gap-3"><svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg><div><p class="text-sm font-semibold">Devoluciones gratis</p><p class="text-xs text-[#666]">Tienes 30 días. Sin preguntas.</p></div></div>
+          <div class="flex gap-3"><svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg><div><p class="text-sm font-semibold">100% original</p><p class="text-xs text-[#666]">Si no es original, te devolvemos el dinero.</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ACCOUNT SCREEN -->
+<div id="screen-account" class="screen">
+  <div class="px-4 md:px-12 py-16 max-w-md mx-auto">
+    <h1 class="display text-4xl md:text-5xl mb-2 text-center">Mi cuenta</h1>
+    <p class="text-center text-[#666] mb-8">Inicia sesión o crea tu cuenta</p>
+    <div class="flex border-b border-gray-200 mb-8">
+      <button id="tabLogin" onclick="switchTab('login')" class="flex-1 py-3 font-bold text-sm border-b-2 border-black">Iniciar sesión</button>
+      <button id="tabRegister" onclick="switchTab('register')" class="flex-1 py-3 font-bold text-sm border-b-2 border-transparent text-[#666]">Crear cuenta</button>
+    </div>
+    <form id="loginForm" onsubmit="event.preventDefault(); showToast('¡Bienvenido!'); showScreen('home')">
+      <div class="space-y-4">
+        <div><label class="text-sm font-semibold block mb-2">Email</label><input type="email" class="form-input" placeholder="tu@email.com" required/></div>
+        <div><label class="text-sm font-semibold block mb-2">Contraseña</label><input type="password" class="form-input" placeholder="••••••••" required/></div>
+        <button type="submit" class="btn-primary w-full">Iniciar sesión</button>
+      </div>
+    </form>
+    <form id="registerForm" class="hidden" onsubmit="event.preventDefault(); showToast('¡Cuenta creada!'); showScreen('home')">
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-3"><div><label class="text-sm font-semibold block mb-2">Nombre</label><input type="text" class="form-input" placeholder="Juan" required/></div><div><label class="text-sm font-semibold block mb-2">Apellido</label><input type="text" class="form-input" placeholder="Pérez" required/></div></div>
+        <div><label class="text-sm font-semibold block mb-2">Email</label><input type="email" class="form-input" placeholder="tu@email.com" required/></div>
+        <div><label class="text-sm font-semibold block mb-2">Teléfono</label><input type="tel" class="form-input" placeholder="+506 8888-8888" required/></div>
+        <div><label class="text-sm font-semibold block mb-2">Contraseña</label><input type="password" class="form-input" placeholder="Mínimo 8 caracteres" required/></div>
+        <button type="submit" class="btn-primary w-full">Crear cuenta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CART DRAWER -->
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="p-6 border-b border-gray-200 flex justify-between items-center">
+    <h2 class="display text-2xl">Tu bolsa (<span id="cartItemCount">0</span>)</h2>
+    <button onclick="toggleCart()"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
+  </div>
+  <div id="cartItems" class="flex-1 overflow-y-auto p-6 space-y-4"></div>
+  <div id="cartFooter" class="hidden border-t border-gray-200 p-6">
+    <div class="flex justify-between items-center mb-4"><span class="font-bold">Subtotal</span><span id="cartSubtotal" class="display text-2xl">₡0</span></div>
+    <p class="text-xs text-[#666] mb-4">Envío e impuestos calculados en el checkout</p>
+    <button onclick="goToCheckout()" class="btn-red w-full mb-2">Ir al checkout</button>
+    <button onclick="toggleCart()" class="btn-secondary w-full">Seguir comprando</button>
+  </div>
+</div>
+
+<!-- WhatsApp -->
+<a href="https://wa.me/50688888888?text=Hola%20BYK,%20quiero%20info%20sobre%20un%20producto" target="_blank" class="whatsapp-btn">
+  <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+</a>
+
+<!-- FOOTER -->
+<footer class="bg-black text-white px-4 md:px-12 py-12 mt-auto">
+  <div class="grid md:grid-cols-5 gap-8 mb-12">
+    <div class="md:col-span-2">
+      <h3 class="display text-4xl mb-4">BYK<span class="text-[#e31837]">.</span></h3>
+      <p class="text-sm text-white/60 leading-relaxed mb-6 max-w-xs italic">"Original no se hace, se nace."</p>
+      <p class="text-sm text-white/60 leading-relaxed mb-6 max-w-xs">San José, Costa Rica. Envíos a todo el país en 48-72h.</p>
+      <div class="flex gap-3">
+        <a href="#" class="w-10 h-10 bg-white/10 hover:bg-[#e31837] transition flex items-center justify-center rounded-full text-sm font-bold">IG</a>
+        <a href="#" class="w-10 h-10 bg-white/10 hover:bg-[#e31837] transition flex items-center justify-center rounded-full text-sm font-bold">TT</a>
+        <a href="#" class="w-10 h-10 bg-white/10 hover:bg-[#e31837] transition flex items-center justify-center rounded-full text-sm font-bold">FB</a>
+        <a href="#" class="w-10 h-10 bg-white/10 hover:bg-[#e31837] transition flex items-center justify-center rounded-full text-sm font-bold">WA</a>
+      </div>
+    </div>
+    <div><p class="font-bold text-sm mb-4">Tienda</p><ul class="space-y-2 text-sm text-white/60"><li><a href="#" onclick="showScreen('category', 'hombre')" class="hover:text-[#e31837]">Hombre</a></li><li><a href="#" onclick="showScreen('category', 'mujer')" class="hover:text-[#e31837]">Mujer</a></li><li><a href="#" onclick="showScreen('category', 'sneakers')" class="hover:text-[#e31837]">Sneakers</a></li><li><a href="#" onclick="showScreen('category', 'accesorios')" class="hover:text-[#e31837]">Accesorios</a></li><li><a href="#" onclick="showScreen('category', 'sale')" class="hover:text-[#e31837] text-[#e31837]">Sale</a></li></ul></div>
+    <div><p class="font-bold text-sm mb-4">Ayuda</p><ul class="space-y-2 text-sm text-white/60"><li><a href="#" class="hover:text-[#e31837]">Envíos</a></li><li><a href="#" class="hover:text-[#e31837]">Devoluciones</a></li><li><a href="#" class="hover:text-[#e31837]">Guía de tallas</a></li><li><a href="#" class="hover:text-[#e31837]">Contacto</a></li></ul></div>
+    <div><p class="font-bold text-sm mb-4">BYK</p><ul class="space-y-2 text-sm text-white/60"><li><a href="#" class="hover:text-[#e31837]">Sobre nosotros</a></li><li><a href="#" class="hover:text-[#e31837]">Tiendas físicas</a></li><li><a href="#" class="hover:text-[#e31837]">Trabaja con nosotros</a></li></ul></div>
+  </div>
+  <div class="border-t border-white/20 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-white/40">
+    <p>© 2026 BYK. Todos los derechos reservados.</p>
+    <p class="italic">Original no se hace, se nace.</p>
+    <p>San José, Costa Rica 🇨🇷</p>
+  </div>
+</footer>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ==================== CONFIGURACIÓN ====================
+const SUPABASE_URL = 'https://dbyzwdogpyebogostfin.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRieXp3ZG9ncHllYm9nb3N0ZmluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Mjg4NzEsImV4cCI6MjExMjAwNDg3MX0.r1XqBjwZEV9w11jkD4CzaTQFwWoGiJ7Wk23q0i20EF8';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Placeholder SVG inline — NINGÚN adblocker lo puede bloquear
+const BYK_PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect fill="#f5f5f5" width="600" height="800"/><text x="300" y="400" font-family="Arial Black, sans-serif" font-size="72" font-weight="900" fill="#0a0a0a" text-anchor="middle" dominant-baseline="middle">BYK<tspan fill="#e31837">.</tspan></text></svg>'
+);
+
+let products = [];
+let cart = [];
+let selectedSize = null;
+let selectedColor = null;
+let currentProduct = null;
+
+// Scroll progress
+window.addEventListener('scroll', () => {
+  const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+  const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  const scrolled = (winScroll / height) * 100;
+  document.getElementById('scrollProgress').style.width = scrolled + '%';
+});
+
+// Live viewers
+function updateLiveViewers() {
+  document.getElementById('liveViewers').textContent = 18 + Math.floor(Math.random() * 12);
+}
+setInterval(updateLiveViewers, 8000);
+
+// Last sale ticker
+const lastSales = [
+  { product: 'Air Max Pulse', location: 'Heredia', time: '12 min' },
+  { product: 'Bomber Técnica V2', location: 'San José', time: '27 min' },
+  { product: 'Retro Runner', location: 'Alajuela', time: '41 min' },
+  { product: 'Cargo Wide', location: 'Cartago', time: '1h' },
+];
+let lastSaleIndex = 0;
+function rotateLastSale() {
+  const sale = lastSales[lastSaleIndex];
+  document.getElementById('lastSaleTicker').textContent = `Última venta: ${sale.product} · ${sale.location} · hace ${sale.time}`;
+  lastSaleIndex = (lastSaleIndex + 1) % lastSales.length;
+}
+setInterval(rotateLastSale, 6000);
+
+async function loadProducts() {
+  const { data, error } = await sb.from('productos').select('*').eq('activo', true).order('creado_en', { ascending: false });
+
+  if (error) {
+    console.error('Error cargando productos:', error);
+    return;
+  }
+
+  products = data.map(p => ({
+    id: p.id,
+    name: p.nombre,
+    brand: p.marca,
+    price: p.precio,
+    oldPrice: p.precio_oferta,
+    category: p.categoria,
+    gender: p.genero,
+    isNew: p.es_nuevo,
+    isTrending: p.es_trending,
+    isSale: p.precio_oferta !== null && p.precio_oferta < p.precio,
+    stock: p.stock,
+    img: p.imagenes && p.imagenes.length > 0 ? p.imagenes[0] : BYK_PLACEHOLDER,
+    _full: p
+  }));
+
+  renderHome();
+}
+
+function renderHome() {
+  const newIn = products.filter(p => p.isNew).slice(0, 4);
+  const trending = products.filter(p => p.isTrending).slice(0, 4);
+  document.getElementById('newInGrid').innerHTML = newIn.map(renderProductCard).join('');
+  document.getElementById('trendingGrid').innerHTML = trending.map(renderProductCard).join('');
+}
+
+function renderProductCard(product) {
+  let badge = '';
+  if (product.isNew) badge = '<span class="badge">Nuevo</span>';
+  else if (product.isSale) badge = '<span class="badge">-' + Math.round((1 - product.price/product.oldPrice)*100) + '%</span>';
+
+  let lowStockBadge = '';
+  if (product.stock > 0 && product.stock < 5) {
+    lowStockBadge = `<span class="badge-low-stock">⚡ Solo ${product.stock}</span>`;
+  }
+
+  let priceHtml = `<p class="font-bold text-lg">₡${product.price.toLocaleString()}</p>`;
+  if (product.isSale) {
+    priceHtml = `<div class="flex items-center gap-2"><p class="font-bold text-lg text-[#e31837]">₡${product.price.toLocaleString()}</p><p class="text-sm text-[#666] line-through">₡${product.oldPrice.toLocaleString()}</p></div>`;
+  }
+
+  return `<div class="product-card" onclick="openProduct('${product.id}')"><div class="relative overflow-hidden bg-[#f5f5f5] aspect-[3/4]">${badge}${lowStockBadge}<img src="${product.img}" alt="${product.name}" class="w-full h-full object-cover"/><div class="quick-add" onclick="event.stopPropagation(); quickAdd('${product.id}')">Añadir a la bolsa</div></div><div class="p-4"><p class="text-xs text-[#666] mb-1">${product.brand}</p><h3 class="font-bold text-sm mb-2">${product.name}</h3>${priceHtml}</div></div>`;
+}
+
+function showScreen(screen, category = null) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${screen}`).classList.add('active');
+  window.scrollTo(0, 0);
+  if (screen === 'category') renderCategory(category);
+}
+
+function toggleMobileMenu() {
+  document.getElementById('mobileMenu').classList.toggle('open');
+}
+
+function toggleCart() {
+  document.getElementById('cartDrawer').classList.toggle('open');
+  document.getElementById('cartOverlay').classList.toggle('open');
+}
+
+function renderCategory(category) {
+  const titles = { 'all': 'Todos', 'hombre': 'Hombre', 'mujer': 'Mujer', 'sneakers': 'Sneakers', 'accesorios': 'Accesorios', 'sale': 'Sale' };
+  document.getElementById('categoryTitle').textContent = titles[category] || 'Todos';
+  document.getElementById('categoryBreadcrumb').textContent = titles[category] || 'Todos';
+
+  let filtered = products;
+  if (category === 'hombre') filtered = products.filter(p => p.gender === 'hombre' || p.gender === 'unisex');
+  else if (category === 'mujer') filtered = products.filter(p => p.gender === 'mujer' || p.gender === 'unisex');
+  else if (category === 'sneakers') filtered = products.filter(p => p.category === 'sneakers');
+  else if (category === 'accesorios') filtered = products.filter(p => p.category === 'accesorios');
+  else if (category === 'sale') filtered = products.filter(p => p.isSale);
+
+  document.getElementById('categoryCount').textContent = `${filtered.length} producto${filtered.length !== 1 ? 's' : ''}`;
+  document.getElementById('categoryGrid').innerHTML = filtered.map(renderProductCard).join('');
+}
+
+function setFilter(btn, filter) {
+  document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function openProduct(id) {
+  const productRef = products.find(p => p.id === id);
+  if (!productRef || !productRef._full) return;
+
+  currentProduct = productRef._full;
+  const p = currentProduct;
+
+  document.getElementById('productBrand').textContent = p.marca;
+  document.getElementById('productTitle').textContent = p.nombre;
+  document.getElementById('productPrice').textContent = '₡' + p.precio.toLocaleString();
+  document.getElementById('productBreadcrumb').textContent = p.nombre;
+  document.getElementById('productDesc').textContent = p.descripcion || 'Sin descripción disponible.';
+
+  if (p.precio_oferta) {
+    document.getElementById('productOldPrice').textContent = '₡' + p.precio_oferta.toLocaleString();
+    document.getElementById('productOldPrice').classList.remove('hidden');
+  } else {
+    document.getElementById('productOldPrice').classList.add('hidden');
+  }
+
+  const stockEl = document.getElementById('stockIndicator');
+  if (p.stock === 0) {
+    stockEl.innerHTML = '<p class="text-sm text-[#e31837] font-semibold">⚠ Agotado. Te avisamos cuando vuelva.</p>';
+    stockEl.classList.remove('hidden');
+  } else if (p.stock < 5) {
+    stockEl.innerHTML = `<p class="text-sm text-[#f59e0b] font-semibold">⚡ Solo quedan ${p.stock} unidades. No va a durar.</p>`;
+    stockEl.classList.remove('hidden');
+  } else {
+    stockEl.classList.add('hidden');
+  }
+
+  const mainImg = p.imagenes && p.imagenes.length > 0 ? p.imagenes[0] : BYK_PLACEHOLDER;
+  document.getElementById('mainImage').src = mainImg;
+
+  const thumbContainer = document.getElementById('productThumbnails');
+  if (thumbContainer && p.imagenes && p.imagenes.length > 0) {
+    thumbContainer.innerHTML = p.imagenes.slice(0, 4).map((img, index) => `<div class="thumb ${index === 0 ? 'active' : ''} aspect-square bg-[#f5f5f5] overflow-hidden" onclick="changeImage(this, '${img}')"><img src="${img}" class="w-full h-full object-cover"/></div>`).join('');
+  } else {
+    thumbContainer.innerHTML = '';
+  }
+
+  const sizeContainer = document.getElementById('productSizes');
+  if (sizeContainer && p.tallas && p.tallas.length > 0) {
+    sizeContainer.innerHTML = p.tallas.map(t => `<button class="size-btn" onclick="selectSize(this)">${t}</button>`).join('');
+  } else {
+    sizeContainer.innerHTML = '<p class="text-sm text-[#666]">Sin tallas configuradas</p>';
+  }
+
+  const colorMap = { 'Negro': '#0a0a0a', 'Blanco': '#ffffff', 'Rojo': '#e31837', 'Verde': '#4a5d3a', 'Azul': '#1e40af', 'Gris': '#9ca3af', 'Beige': '#d4c5b0' };
+  const colorContainer = document.getElementById('productColors');
+  if (colorContainer && p.colores && p.colores.length > 0) {
+    colorContainer.innerHTML = p.colores.map((c, index) => {
+      const bg = colorMap[c] || '#ccc';
+      const borderStyle = c === 'Blanco' ? 'border: 1px solid #ddd' : '';
+      return `<button class="color-btn ${index === 0 ? 'selected' : ''}" style="background: ${bg}; ${borderStyle}" onclick="selectColor(this, '${c}')"></button>`;
+    }).join('');
+  } else {
+    colorContainer.innerHTML = '<p class="text-sm text-[#666]">Sin colores configurados</p>';
+  }
+
+  selectedSize = null;
+  selectedColor = p.colores && p.colores.length > 0 ? p.colores[0] : null;
+  document.getElementById('selectedColor').textContent = selectedColor || '-';
+
+  showScreen('product');
+}
+
+function selectSize(btn) {
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedSize = btn.textContent;
+}
+
+function selectColor(btn, color) {
+  document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedColor = color;
+  document.getElementById('selectedColor').textContent = color;
+}
+
+function changeImage(thumb, src) {
+  document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+  thumb.classList.add('active');
+  document.getElementById('mainImage').src = src;
+}
+
+function addToCart() {
+  if (!selectedSize) {
+    showToast('Elegí una talla primero');
+    return;
+  }
+  if (!currentProduct) return;
+
+  const existing = cart.find(i => i.id === currentProduct.id && i.size === selectedSize && i.color === selectedColor);
+  if (existing) {
+    existing.qty++;
+  } else {
+    cart.push({
+      id: currentProduct.id,
+      name: currentProduct.nombre,
+      brand: currentProduct.marca,
+      price: currentProduct.precio,
+      img: currentProduct.imagenes && currentProduct.imagenes[0] ? currentProduct.imagenes[0] : BYK_PLACEHOLDER,
+      size: selectedSize,
+      color: selectedColor,
+      qty: 1
+    });
+  }
+  updateCart();
+  showToast(`${currentProduct.nombre} añadido a la bolsa`);
+  toggleCart();
+}
+
+function quickAdd(id) {
+  const product = products.find(p => p.id === id);
+  if (!product) return;
+
+  const existing = cart.find(i => i.id === id);
+  if (existing) {
+    existing.qty++;
+  } else {
+    cart.push({
+      id: product.id,
+      name: product.name,
+      brand: product.brand,
+      price: product.price,
+      img: product.img,
+      size: 'Única',
+      color: 'Negro',
+      qty: 1
+    });
+  }
+  updateCart();
+  showToast(`${product.name} añadido a la bolsa`);
+  toggleCart();
+}
+
+function removeFromCart(index) {
+  cart.splice(index, 1);
+  updateCart();
+}
+
+function updateQty(index, delta) {
+  cart[index].qty += delta;
+  if (cart[index].qty <= 0) cart.splice(index, 1);
+  updateCart();
+}
+
+function updateCart() {
+  const count = cart.reduce((sum, i) => sum + i.qty, 0);
+  document.getElementById('cartCount').textContent = count;
+  document.getElementById('cartItemCount').textContent = count;
+
+  const itemsEl = document.getElementById('cartItems');
+  const footerEl = document.getElementById('cartFooter');
+
+  if (cart.length === 0) {
+    itemsEl.innerHTML = `<div class="text-center py-12"><p class="display text-2xl mb-2">Tu bolsa está vacía</p><p class="text-sm text-[#666] mb-6">Más vacía que un lunes a las 6am. Agregá algo.</p><button onclick="toggleCart(); showScreen('category', 'all')" class="btn-primary">Empezar a comprar</button></div>`;
+    footerEl.classList.add('hidden');
+    return;
+  }
+
+  footerEl.classList.remove('hidden');
+  itemsEl.innerHTML = cart.map((item, i) => `<div class="flex gap-4 pb-4 border-b border-gray-200"><img src="${item.img}" class="w-20 h-24 object-cover bg-[#f5f5f5]"/><div class="flex-1"><p class="text-xs text-[#666]">${item.brand}</p><p class="font-bold text-sm">${item.name}</p><p class="text-xs text-[#666] mt-1">Talla: ${item.size} · Color: ${item.color}</p><div class="flex items-center justify-between mt-3"><div class="flex items-center gap-2"><button class="qty-btn" onclick="updateQty(${i}, -1)">−</button><span class="text-sm font-semibold w-6 text-center">${item.qty}</span><button class="qty-btn" onclick="updateQty(${i}, 1)">+</button></div><p class="font-bold">₡${(item.price * item.qty).toLocaleString()}</p></div></div><button onclick="removeFromCart(${i})" class="text-[#666] hover:text-[#e31837]"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></div>`).join('');
+
+  const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+  document.getElementById('cartSubtotal').textContent = '₡' + subtotal.toLocaleString();
+}
+
+function goToCheckout() {
+  showToast('Checkout en desarrollo');
+}
+
+function switchTab(tab) {
+  const loginForm = document.getElementById('loginForm');
+  const registerForm = document.getElementById('registerForm');
+  const tabLogin = document.getElementById('tabLogin');
+  const tabRegister = document.getElementById('tabRegister');
+
+  if (tab === 'login') {
+    loginForm.classList.remove('hidden');
+    registerForm.classList.add('hidden');
+    tabLogin.classList.add('border-black');
+    tabLogin.classList.remove('text-[#666]');
+    tabRegister.classList.remove('border-black');
+    tabRegister.classList.add('text-[#666]', 'border-transparent');
+  } else {
+    loginForm.classList.add('hidden');
+    registerForm.classList.remove('hidden');
+    tabRegister.classList.add('border-black');
+    tabRegister.classList.remove('text-[#666]', 'border-transparent');
+    tabLogin.classList.remove('border-black');
+    tabLogin.classList.add('text-[#666]', 'border-transparent');
+  }
+}
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+loadProducts();
+</script>
+
+</body>
+</html>
