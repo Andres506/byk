@@ -117,7 +117,23 @@
 
       <div id="screen-orders" class="admin-screen p-8">
         <h1 class="display text-3xl mb-6">Pedidos</h1>
-        <div class="bg-white rounded-lg border border-gray-200 p-8 text-center text-gray-500">Aún no hay pedidos.</div>
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <table class="w-full">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Pedido</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Cliente</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Total</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Estado</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Fecha</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="orders-table" class="divide-y divide-gray-200">
+              <tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div id="screen-customers" class="admin-screen p-8">
@@ -125,7 +141,6 @@
         <div class="bg-white rounded-lg border border-gray-200 p-8 text-center text-gray-500">Aún no hay clientes.</div>
       </div>
 
-      <!-- CONFIGURACIÓN DE IMÁGENES Y TEXTOS -->
       <div id="screen-config" class="admin-screen p-8">
         <h1 class="display text-3xl mb-2">Imágenes y textos</h1>
         <p class="text-gray-600 mb-8">Cambiá las imágenes de la tienda. Se reflejan al instante.</p>
@@ -244,10 +259,58 @@
   </div>
 </div>
 
+<!-- ORDER MODAL -->
+<div id="orderModal" class="modal">
+  <div class="bg-white rounded-lg max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+    <div class="p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white z-10">
+      <h2 class="display text-2xl" id="orderModalTitle">Pedido</h2>
+      <button onclick="closeOrderModal()" class="text-2xl">×</button>
+    </div>
+    <div class="p-6 space-y-6">
+      <div>
+        <label class="text-sm font-semibold block mb-2">Estado del pedido</label>
+        <select class="form-input" id="order-estado">
+          <option value="pendiente">Pendiente</option>
+          <option value="pagado">Pagado</option>
+          <option value="enviado">Enviado</option>
+          <option value="entregado">Entregado</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
+      </div>
+      <div class="bg-gray-50 rounded-lg p-4">
+        <h3 class="display font-bold mb-3">Cliente</h3>
+        <p class="text-sm" id="order-cliente-nombre"></p>
+        <p class="text-sm" id="order-cliente-email"></p>
+        <p class="text-sm" id="order-cliente-telefono"></p>
+      </div>
+      <div class="bg-gray-50 rounded-lg p-4">
+        <h3 class="display font-bold mb-3">Dirección de envío</h3>
+        <p class="text-sm" id="order-direccion"></p>
+        <p class="text-xs text-[#666] mt-2" id="order-referencias"></p>
+      </div>
+      <div>
+        <h3 class="display font-bold mb-3">Productos</h3>
+        <div id="order-productos" class="space-y-3"></div>
+      </div>
+      <div class="bg-gray-50 rounded-lg p-4">
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between"><span>Subtotal</span><span id="order-subtotal">₡0</span></div>
+          <div class="flex justify-between"><span>Envío</span><span id="order-envio">₡0</span></div>
+          <div class="flex justify-between pt-2 border-t border-gray-300 font-bold"><span>Total</span><span id="order-total">₡0</span></div>
+        </div>
+        <p class="text-xs text-[#666] mt-3" id="order-pago"></p>
+      </div>
+    </div>
+    <div class="p-6 border-t border-gray-200 flex justify-end gap-3 sticky bottom-0 bg-white">
+      <button onclick="closeOrderModal()" class="btn-secondary">Cancelar</button>
+      <button onclick="updateOrder()" class="btn-primary">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
-// ==================== CONFIGURACIÓN ====================
 const SUPABASE_URL = 'https://dbyzwdogpyebogostfin.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRieXp3ZG9ncHllYm9nb3N0ZmluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Mjg4NzEsImV4cCI6MjExMjAwNDg3MX0.r1XqBjwZEV9w11jkD4CzaTQFwWoGiJ7Wk23q0i20EF8';
 const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRieXp3ZG9ncHllYm9nb3N0ZmluIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjQyODg3MSwiZXhwIjoyMTEyMDA0ODcxfQ.3wdEGt9Z8Tuo-aiBzNTn5rQegtq4pvXJ0dKO5LmttmA';
@@ -258,20 +321,17 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 
 let uploadedImages = [];
 let editingProductId = null;
+let editingOrderId = null;
 let selectedTallas = [];
 let selectedColores = [];
 let configData = {};
 
-// ==================== LOGIN ====================
 async function doLogin() {
   const email = document.getElementById('login-email').value;
   const password = document.getElementById('login-password').value;
 
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) {
-    showToast('Error: ' + error.message);
-    return;
-  }
+  if (error) { showToast('Error: ' + error.message); return; }
 
   if (email !== 'admin@byk.cr') {
     showToast('Este usuario no tiene permisos de admin');
@@ -291,7 +351,6 @@ async function doLogout() {
   document.getElementById('screen-login').classList.add('active');
 }
 
-// ==================== NAVEGACIÓN ====================
 function switchScreen(name, linkEl) {
   document.querySelectorAll('.admin-screen').forEach(el => el.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
@@ -300,31 +359,26 @@ function switchScreen(name, linkEl) {
 
   if (name === 'dashboard') loadDashboard();
   if (name === 'products') loadProducts();
+  if (name === 'orders') loadOrders();
   if (name === 'config') loadConfig();
 }
 
-// ==================== DASHBOARD ====================
 async function loadDashboard() {
   const { count: totalProductos } = await sb.from('productos').select('*', { count: 'exact', head: true }).eq('activo', true);
   const { count: totalClientes } = await sb.from('clientes').select('*', { count: 'exact', head: true });
-  const { data: pedidosHoy } = await sb.from('pedidos').select('*').gte('creado_en', new Date().toISOString().split('T')[0]).eq('estado', 'pagado');
+  const { data: pedidosHoy } = await sb.from('pedidos').select('*').gte('creado_en', new Date().toISOString().split('T')[0]);
 
   document.getElementById('stat-productos').textContent = totalProductos || 0;
   document.getElementById('stat-clientes').textContent = totalClientes || 0;
   document.getElementById('stat-pedidos').textContent = pedidosHoy?.length || 0;
-  const ventas = pedidosHoy?.reduce((s, p) => s + p.total, 0) || 0;
+  const ventas = pedidosHoy?.filter(p => p.estado === 'pagado').reduce((s, p) => s + p.total, 0) || 0;
   document.getElementById('stat-ventas').textContent = '₡' + ventas.toLocaleString();
 }
 
-// ==================== PRODUCTOS ====================
 async function loadProducts() {
   const { data, error } = await sb.from('productos').select('*').order('creado_en', { ascending: false });
 
-  if (error) {
-    console.error('Error:', error);
-    showToast('Error cargando productos');
-    return;
-  }
+  if (error) { console.error('Error:', error); showToast('Error cargando productos'); return; }
 
   const tbody = document.getElementById('productos-table');
   if (!data || data.length === 0) {
@@ -334,31 +388,16 @@ async function loadProducts() {
 
   tbody.innerHTML = data.map(p => {
     const stockBadge = p.stock === 0 ? 'badge-danger' : (p.stock < 5 ? 'badge-warning' : 'badge-success');
-    const stockText = p.stock === 0 ? 'Sin stock' : (p.stock < 5 ? `⚡ Solo ${p.stock}` : 'Activo');
+    const stockText = p.stock === 0 ? 'Sin stock' : (p.stock < 5 ? `⚡ ${p.stock}` : 'Activo');
     const img = p.imagenes && p.imagenes[0] ? p.imagenes[0] : 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#f5f5f5" width="100" height="100"/><text x="50" y="55" font-family="Arial" font-size="14" font-weight="900" fill="#0a0a0a" text-anchor="middle">BYK</text></svg>');
     
-    return `
-    <tr class="product-row">
-      <td class="px-6 py-4">
-        <div class="flex items-center gap-3">
-          <img src="${img}" class="w-12 h-12 object-cover rounded"/>
-          <div>
-            <p class="text-sm font-semibold">${p.nombre}</p>
-            <p class="text-xs text-gray-500">${p.marca} · ${p.categoria}</p>
-          </div>
-        </div>
-      </td>
+    return `<tr class="product-row">
+      <td class="px-6 py-4"><div class="flex items-center gap-3"><img src="${img}" class="w-12 h-12 object-cover rounded"/><div><p class="text-sm font-semibold">${p.nombre}</p><p class="text-xs text-gray-500">${p.marca} · ${p.categoria}</p></div></div></td>
       <td class="px-6 py-4 text-sm text-gray-600">${p.sku || '-'}</td>
       <td class="px-6 py-4 text-sm font-semibold">₡${p.precio.toLocaleString()}</td>
       <td class="px-6 py-4 text-sm">${p.stock}</td>
-      <td class="px-6 py-4">
-        <div class="flex gap-2">
-          <button onclick="editProduct('${p.id}')" class="text-sm text-[#e31837] font-semibold">Editar</button>
-          <button onclick="deleteProduct('${p.id}')" class="text-sm text-gray-500">Eliminar</button>
-        </div>
-      </td>
-    </tr>
-    `;
+      <td class="px-6 py-4"><div class="flex gap-2"><button onclick="editProduct('${p.id}')" class="text-sm text-[#e31837] font-semibold">Editar</button><button onclick="deleteProduct('${p.id}')" class="text-sm text-gray-500">Eliminar</button></div></td>
+    </tr>`;
   }).join('');
 }
 
@@ -378,32 +417,23 @@ async function saveProduct() {
     nombre,
     slug: nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
     descripcion: document.getElementById('prod-descripcion').value,
-    precio,
-    precio_oferta: precioOferta,
+    precio, precio_oferta: precioOferta,
     categoria,
     genero: categoria === 'sneakers' || categoria === 'accesorios' ? 'unisex' : categoria,
     marca: document.getElementById('prod-marca').value,
     sku: document.getElementById('prod-sku').value,
-    tallas: selectedTallas,
-    colores: selectedColores,
-    imagenes: uploadedImages,
-    stock,
+    tallas: selectedTallas, colores: selectedColores,
+    imagenes: uploadedImages, stock,
     es_nuevo: document.getElementById('prod-nuevo').checked,
     es_trending: document.getElementById('prod-trending').checked,
     activo: document.getElementById('prod-activo').value === 'true'
   };
 
   let result;
-  if (editingProductId) {
-    result = await sb.from('productos').update(producto).eq('id', editingProductId);
-  } else {
-    result = await sb.from('productos').insert([producto]);
-  }
+  if (editingProductId) result = await sb.from('productos').update(producto).eq('id', editingProductId);
+  else result = await sb.from('productos').insert([producto]);
 
-  if (result.error) {
-    showToast('Error: ' + result.error.message);
-    return;
-  }
+  if (result.error) { showToast('Error: ' + result.error.message); return; }
 
   showToast(editingProductId ? 'Producto actualizado' : 'Producto guardado');
   closeProductModal();
@@ -429,14 +459,10 @@ async function editProduct(id) {
   document.getElementById('prod-trending').checked = data.es_trending || false;
 
   selectedTallas = data.tallas || [];
-  document.querySelectorAll('.size-option').forEach(el => {
-    el.classList.toggle('selected', selectedTallas.includes(el.dataset.value));
-  });
+  document.querySelectorAll('.size-option').forEach(el => el.classList.toggle('selected', selectedTallas.includes(el.dataset.value)));
 
   selectedColores = data.colores || [];
-  document.querySelectorAll('.color-option').forEach(el => {
-    el.classList.toggle('selected', selectedColores.includes(el.dataset.value));
-  });
+  document.querySelectorAll('.color-option').forEach(el => el.classList.toggle('selected', selectedColores.includes(el.dataset.value)));
 
   uploadedImages = data.imagenes || [];
   renderImagePreviews();
@@ -463,10 +489,7 @@ function setupImageUpload() {
 
     showToast('Procesando imágenes...');
 
-    const mimeMap = {
-      'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
-      'webp': 'image/webp', 'avif': 'image/avif', 'gif': 'image/gif'
-    };
+    const mimeMap = { 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'avif': 'image/avif', 'gif': 'image/gif' };
 
     for (let file of files) {
       const ext = file.name.split('.').pop().toLowerCase();
@@ -480,10 +503,7 @@ function setupImageUpload() {
           finalBlob = converted.blob;
           finalType = 'image/webp';
           finalExt = 'webp';
-        } catch (err) {
-          showToast('No se pudo convertir: ' + file.name);
-          continue;
-        }
+        } catch (err) { showToast('No se pudo convertir: ' + file.name); continue; }
       }
 
       const baseName = file.name.replace(/\.[^.]+$/, '').replace(/\s+/g, '-').toLowerCase();
@@ -496,14 +516,10 @@ function setupImageUpload() {
           body: finalBlob
         });
 
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(`Error ${response.status}: ${errorText}`);
-        }
+        if (!response.ok) throw new Error(`Error ${response.status}`);
 
         const data = await response.json();
         uploadedImages.push(data.url);
-        console.log('✅ Imagen subida:', data.url);
       } catch (err) {
         console.error('❌ Error:', err);
         showToast('Error subiendo: ' + file.name);
@@ -541,7 +557,6 @@ function convertToWebP(file, quality = 0.85) {
 function renderImagePreviews() {
   const container = document.getElementById('imagePreviews');
   if (!container) return;
-  
   container.innerHTML = uploadedImages.map((url, index) => `
     <div class="image-preview">
       <img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;"/>
@@ -550,10 +565,7 @@ function renderImagePreviews() {
   `).join('');
 }
 
-function removeImage(index) {
-  uploadedImages.splice(index, 1);
-  renderImagePreviews();
-}
+function removeImage(index) { uploadedImages.splice(index, 1); renderImagePreviews(); }
 
 // ==================== TALLAS Y COLORES ====================
 function setupTallasColores() {
@@ -561,11 +573,8 @@ function setupTallasColores() {
     el.addEventListener('click', function() {
       this.classList.toggle('selected');
       const value = this.dataset.value;
-      if (this.classList.contains('selected')) {
-        selectedTallas.push(value);
-      } else {
-        selectedTallas = selectedTallas.filter(t => t !== value);
-      }
+      if (this.classList.contains('selected')) selectedTallas.push(value);
+      else selectedTallas = selectedTallas.filter(t => t !== value);
     });
   });
 
@@ -573,71 +582,135 @@ function setupTallasColores() {
     el.addEventListener('click', function() {
       this.classList.toggle('selected');
       const value = this.dataset.value;
-      if (this.classList.contains('selected')) {
-        selectedColores.push(value);
-      } else {
-        selectedColores = selectedColores.filter(c => c !== value);
-      }
+      if (this.classList.contains('selected')) selectedColores.push(value);
+      else selectedColores = selectedColores.filter(c => c !== value);
     });
   });
 }
 
-// ==================== CONFIGURACIÓN DE IMÁGENES ====================
-async function loadConfig() {
-  const { data, error } = await sb.from('config').select('*');
-  if (error) {
-    showToast('Error cargando config');
+// ==================== PEDIDOS ====================
+async function loadOrders() {
+  const { data, error } = await sb.from('pedidos').select('*').order('creado_en', { ascending: false });
+
+  if (error) { showToast('Error cargando pedidos'); return; }
+
+  const tbody = document.getElementById('orders-table');
+  if (!data || data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Aún no hay pedidos.</td></tr>';
     return;
   }
 
-  configData = {};
-  data.forEach(item => {
-    configData[item.clave] = { valor: item.valor, tipo: item.tipo };
-  });
+  const estadoBadge = { 'pendiente': 'badge-info', 'pagado': 'badge-success', 'enviado': 'badge-warning', 'entregado': 'badge-success', 'cancelado': 'badge-danger' };
+  const estadoText = { 'pendiente': 'Pendiente', 'pagado': 'Pagado', 'enviado': 'Enviado', 'entregado': 'Entregado', 'cancelado': 'Cancelado' };
 
+  tbody.innerHTML = data.map(p => `
+    <tr class="product-row">
+      <td class="px-6 py-4 text-sm font-semibold">#${p.numero_pedido}</td>
+      <td class="px-6 py-4 text-sm">${p.cliente_nombre}<br/><span class="text-xs text-[#666]">${p.cliente_telefono || ''}</span></td>
+      <td class="px-6 py-4 text-sm font-semibold">₡${p.total.toLocaleString()}</td>
+      <td class="px-6 py-4"><span class="badge ${estadoBadge[p.estado] || 'badge-info'}">${estadoText[p.estado] || p.estado}</span></td>
+      <td class="px-6 py-4 text-sm text-gray-600">${new Date(p.creado_en).toLocaleDateString('es-CR')}</td>
+      <td class="px-6 py-4"><button onclick="editOrder('${p.id}')" class="text-sm text-[#e31837] font-semibold">Ver detalles</button></td>
+    </tr>
+  `).join('');
+}
+
+async function editOrder(id) {
+  const { data } = await sb.from('pedidos').select('*, pedido_items(*)').eq('id', id).single();
+  if (!data) return;
+
+  editingOrderId = id;
+  document.getElementById('orderModalTitle').textContent = `Pedido #${data.numero_pedido}`;
+  document.getElementById('order-estado').value = data.estado;
+  document.getElementById('order-cliente-nombre').innerHTML = `<strong>Nombre:</strong> ${data.cliente_nombre}`;
+  document.getElementById('order-cliente-email').innerHTML = `<strong>Email:</strong> ${data.cliente_email}`;
+  document.getElementById('order-cliente-telefono').innerHTML = `<strong>Teléfono:</strong> ${data.cliente_telefono || '-'}`;
+  
+  if (data.direccion_envio) {
+    document.getElementById('order-direccion').textContent = `${data.direccion_envio.direccion || ''}, ${data.direccion_envio.canton || ''}, ${data.direccion_envio.provincia || ''}`;
+    document.getElementById('order-referencias').textContent = data.direccion_envio.referencias ? `Ref: ${data.direccion_envio.referencias}` : '';
+  }
+  
+  const pagoLabels = { 'sinpe': 'Sinpe Móvil', 'transferencia': 'Transferencia bancaria', 'contraentrega': 'Contra entrega' };
+  document.getElementById('order-pago').textContent = `Método de pago: ${pagoLabels[data.metodo_pago] || data.metodo_pago}`;
+
+  const productosContainer = document.getElementById('order-productos');
+  if (data.pedido_items && data.pedido_items.length > 0) {
+    productosContainer.innerHTML = data.pedido_items.map(item => `
+      <div class="flex gap-3 pb-3 border-b border-gray-200">
+        <img src="${item.producto_imagen || 'https://via.placeholder.com/100'}" class="w-16 h-20 object-cover rounded"/>
+        <div class="flex-1">
+          <p class="text-sm font-semibold">${item.producto_nombre}</p>
+          <p class="text-xs text-gray-500">${item.producto_marca} · Talla ${item.talla} · ${item.color}</p>
+          <p class="text-xs text-gray-500">Cantidad: ${item.cantidad}</p>
+        </div>
+        <p class="text-sm font-semibold">₡${item.subtotal.toLocaleString()}</p>
+      </div>
+    `).join('');
+  } else {
+    productosContainer.innerHTML = '<p class="text-sm text-gray-500">Sin productos</p>';
+  }
+
+  document.getElementById('order-subtotal').textContent = '₡' + data.subtotal.toLocaleString();
+  document.getElementById('order-envio').textContent = data.envio === 0 ? 'Gratis' : '₡' + data.envio.toLocaleString();
+  document.getElementById('order-total').textContent = '₡' + data.total.toLocaleString();
+
+  document.getElementById('orderModal').classList.add('active');
+}
+
+async function updateOrder() {
+  const estado = document.getElementById('order-estado').value;
+
+  const { error } = await sb.from('pedidos').update({ estado }).eq('id', editingOrderId);
+  if (error) { showToast('Error actualizando'); return; }
+
+  showToast('Pedido actualizado');
+  closeOrderModal();
+  loadOrders();
+}
+
+function closeOrderModal() {
+  document.getElementById('orderModal').classList.remove('active');
+  editingOrderId = null;
+}
+
+// ==================== CONFIG ====================
+async function loadConfig() {
+  const { data, error } = await sb.from('config').select('*');
+  if (error) { showToast('Error cargando config'); return; }
+
+  configData = {};
+  data.forEach(item => { configData[item.clave] = { valor: item.valor, tipo: item.tipo }; });
   renderConfig();
 }
 
 function renderConfig() {
   const container = document.getElementById('config-container');
-  
   const grupos = [
-    {
-      titulo: 'Hero (pantalla principal)',
-      items: [
-        { clave: 'hero_imagen', label: 'Imagen del hero', tipo: 'image' },
-        { clave: 'hero_titulo_1', label: 'Título línea 1', tipo: 'text' },
-        { clave: 'hero_titulo_2', label: 'Título línea 2 (rojo)', tipo: 'text' },
-        { clave: 'hero_subtitulo', label: 'Subtítulo', tipo: 'text' },
-      ]
-    },
-    {
-      titulo: 'Categorías',
-      items: [
-        { clave: 'cat_hombre', label: 'Hombre', tipo: 'image' },
-        { clave: 'cat_mujer', label: 'Mujer', tipo: 'image' },
-        { clave: 'cat_sneakers', label: 'Sneakers', tipo: 'image' },
-        { clave: 'cat_accesorios', label: 'Accesorios', tipo: 'image' },
-      ]
-    },
-    {
-      titulo: 'Instagram (6 fotos)',
-      items: [
-        { clave: 'ig_1', label: 'Foto 1', tipo: 'image' },
-        { clave: 'ig_2', label: 'Foto 2', tipo: 'image' },
-        { clave: 'ig_3', label: 'Foto 3', tipo: 'image' },
-        { clave: 'ig_4', label: 'Foto 4', tipo: 'image' },
-        { clave: 'ig_5', label: 'Foto 5', tipo: 'image' },
-        { clave: 'ig_6', label: 'Foto 6', tipo: 'image' },
-      ]
-    },
-    {
-      titulo: 'Contacto',
-      items: [
-        { clave: 'instagram_url', label: 'URL de Instagram', tipo: 'text' },
-        { clave: 'whatsapp_numero', label: 'Número WhatsApp (con código país)', tipo: 'text' },
-      ]
-    }
+    { titulo: 'Hero', items: [
+      { clave: 'hero_imagen', label: 'Imagen del hero', tipo: 'image' },
+      { clave: 'hero_titulo_1', label: 'Título línea 1', tipo: 'text' },
+      { clave: 'hero_titulo_2', label: 'Título línea 2 (rojo)', tipo: 'text' },
+      { clave: 'hero_subtitulo', label: 'Subtítulo', tipo: 'text' },
+    ]},
+    { titulo: 'Categorías', items: [
+      { clave: 'cat_hombre', label: 'Hombre', tipo: 'image' },
+      { clave: 'cat_mujer', label: 'Mujer', tipo: 'image' },
+      { clave: 'cat_sneakers', label: 'Sneakers', tipo: 'image' },
+      { clave: 'cat_accesorios', label: 'Accesorios', tipo: 'image' },
+    ]},
+    { titulo: 'Instagram (6 fotos)', items: [
+      { clave: 'ig_1', label: 'Foto 1', tipo: 'image' },
+      { clave: 'ig_2', label: 'Foto 2', tipo: 'image' },
+      { clave: 'ig_3', label: 'Foto 3', tipo: 'image' },
+      { clave: 'ig_4', label: 'Foto 4', tipo: 'image' },
+      { clave: 'ig_5', label: 'Foto 5', tipo: 'image' },
+      { clave: 'ig_6', label: 'Foto 6', tipo: 'image' },
+    ]},
+    { titulo: 'Contacto', items: [
+      { clave: 'instagram_url', label: 'URL de Instagram', tipo: 'text' },
+      { clave: 'whatsapp_numero', label: 'Número WhatsApp (con código país)', tipo: 'text' },
+    ]}
   ];
 
   container.innerHTML = grupos.map(grupo => `
@@ -647,24 +720,15 @@ function renderConfig() {
         ${grupo.items.map(item => {
           const valor = configData[item.clave]?.valor || '';
           if (item.tipo === 'image') {
-            return `
-            <div class="config-image-card">
-              <img src="${valor || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><rect fill="#f5f5f5" width="300" height="200"/><text x="150" y="105" font-family="Arial" font-size="14" fill="#999" text-anchor="middle">Sin imagen</text></svg>')}" 
-                   id="preview-${item.clave}"
-                   onerror="this.src='data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns=\\"http://www.w3.org/2000/svg\\" viewBox=\\"0 0 300 200\\"><rect fill=\\"#fee2e2\\" width=\\"300\\" height=\\"200\\"/><text x=\\"150\\" y=\\"105\\" font-family=\\"Arial\\" font-size=\\"14\\" fill=\\"#991b1b\\" text-anchor=\\"middle\\">Error al cargar</text></svg>')"/>
+            return `<div class="config-image-card">
+              <img src="${valor}" id="preview-${item.clave}" onerror="this.style.background='#fee2e2'"/>
               <p class="text-sm font-semibold mb-2">${item.label}</p>
               <input type="file" accept="image/*" class="hidden" id="file-${item.clave}" onchange="handleConfigImageUpload(event, '${item.clave}')"/>
               <button onclick="document.getElementById('file-${item.clave}').click()" class="btn-secondary text-xs w-full py-2">Cambiar imagen</button>
               <input type="text" class="form-input mt-2 text-xs" placeholder="O pegá una URL" value="${valor}" onchange="configData['${item.clave}'].valor = this.value; document.getElementById('preview-${item.clave}').src = this.value;"/>
-            </div>
-            `;
+            </div>`;
           } else {
-            return `
-            <div class="col-span-1 md:col-span-2 lg:col-span-4">
-              <label class="text-sm font-semibold block mb-2">${item.label}</label>
-              <input type="text" class="form-input" value="${valor}" onchange="configData['${item.clave}'].valor = this.value"/>
-            </div>
-            `;
+            return `<div class="col-span-1 md:col-span-2 lg:col-span-4"><label class="text-sm font-semibold block mb-2">${item.label}</label><input type="text" class="form-input" value="${valor}" onchange="configData['${item.clave}'].valor = this.value"/></div>`;
           }
         }).join('')}
       </div>
@@ -676,11 +740,7 @@ async function handleConfigImageUpload(event, clave) {
   const file = event.target.files[0];
   if (!file) return;
 
-  const mimeMap = {
-    'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
-    'webp': 'image/webp', 'avif': 'image/avif', 'gif': 'image/gif'
-  };
-
+  const mimeMap = { 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'avif': 'image/avif', 'gif': 'image/gif' };
   const ext = file.name.split('.').pop().toLowerCase();
   let finalBlob = file;
   let finalType = mimeMap[ext] || file.type || 'image/jpeg';
@@ -692,10 +752,7 @@ async function handleConfigImageUpload(event, clave) {
       finalBlob = converted.blob;
       finalType = 'image/webp';
       finalExt = 'webp';
-    } catch (err) {
-      showToast('No se pudo convertir');
-      return;
-    }
+    } catch (err) { showToast('No se pudo convertir'); return; }
   }
 
   const baseName = file.name.replace(/\.[^.]+$/, '').replace(/\s+/g, '-').toLowerCase();
@@ -724,29 +781,16 @@ async function handleConfigImageUpload(event, clave) {
 
 async function saveConfig() {
   showToast('Guardando...');
-  
   const entries = Object.entries(configData);
   let errors = 0;
 
   for (const [clave, item] of entries) {
-    const { error } = await sb.from('config').upsert({
-      clave,
-      valor: item.valor,
-      tipo: item.tipo,
-      actualizado_en: new Date().toISOString()
-    }, { onConflict: 'clave' });
-
-    if (error) {
-      console.error('Error guardando', clave, error);
-      errors++;
-    }
+    const { error } = await sb.from('config').upsert({ clave, valor: item.valor, tipo: item.tipo, actualizado_en: new Date().toISOString() }, { onConflict: 'clave' });
+    if (error) { console.error('Error guardando', clave, error); errors++; }
   }
 
-  if (errors === 0) {
-    showToast('✅ Todo guardado. Recargá la tienda.');
-  } else {
-    showToast(`${errors} error(es) al guardar. Revisá la consola.`);
-  }
+  if (errors === 0) showToast('✅ Todo guardado. Recargá la tienda.');
+  else showToast(`${errors} error(es) al guardar.`);
 }
 
 // ==================== MODAL ====================
@@ -769,11 +813,8 @@ function openProductModal() {
   document.getElementById('productModal').classList.add('active');
 }
 
-function closeProductModal() {
-  document.getElementById('productModal').classList.remove('active');
-}
+function closeProductModal() { document.getElementById('productModal').classList.remove('active'); }
 
-// ==================== UTILIDADES ====================
 function showToast(msg) {
   const toast = document.getElementById('toast');
   toast.textContent = msg;
