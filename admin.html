@@ -39,6 +39,8 @@
   .size-option, .color-option { padding: 8px 16px; border: 2px solid #d1d5db; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 13px; font-weight: 600; }
   .size-option:hover, .color-option:hover { border-color: #e31837; }
   .size-option.selected, .color-option.selected { background: #e31837; color: white; border-color: #e31837; }
+  .config-image-card { background: white; border: 1px solid #e5e5e5; border-radius: 8px; padding: 16px; }
+  .config-image-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; margin-bottom: 12px; background: #f5f5f5; }
 </style>
 </head>
 <body>
@@ -72,6 +74,7 @@
         <a href="#" onclick="switchScreen('products', this); return false;" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold">Productos</a>
         <a href="#" onclick="switchScreen('orders', this); return false;" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold">Pedidos</a>
         <a href="#" onclick="switchScreen('customers', this); return false;" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold">Clientes</a>
+        <a href="#" onclick="switchScreen('config', this); return false;" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold">Imágenes y textos</a>
       </nav>
       <div class="p-4 border-t border-gray-200">
         <a href="#" onclick="doLogout(); return false;" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-semibold text-gray-600">Cerrar sesión</a>
@@ -121,6 +124,18 @@
         <h1 class="display text-3xl mb-6">Clientes</h1>
         <div class="bg-white rounded-lg border border-gray-200 p-8 text-center text-gray-500">Aún no hay clientes.</div>
       </div>
+
+      <!-- CONFIGURACIÓN DE IMÁGENES Y TEXTOS -->
+      <div id="screen-config" class="admin-screen p-8">
+        <h1 class="display text-3xl mb-2">Imágenes y textos</h1>
+        <p class="text-gray-600 mb-8">Cambiá las imágenes de la tienda. Se reflejan al instante.</p>
+        <div id="config-container" class="space-y-8">
+          <div class="text-gray-500">Cargando configuración...</div>
+        </div>
+        <div class="mt-8">
+          <button onclick="saveConfig()" class="btn-primary">Guardar todos los cambios</button>
+        </div>
+      </div>
     </main>
   </div>
 </div>
@@ -133,7 +148,6 @@
       <button onclick="closeProductModal()" class="text-2xl">×</button>
     </div>
     <div class="p-6 space-y-6">
-      <!-- IMÁGENES -->
       <div>
         <label class="text-sm font-semibold block mb-2">Imágenes</label>
         <label for="imageInput" class="upload-zone">
@@ -175,7 +189,6 @@
         </div>
       </div>
 
-      <!-- TALLAS -->
       <div>
         <label class="text-sm font-semibold block mb-2">Tallas disponibles</label>
         <div class="flex flex-wrap gap-2" id="tallas-container">
@@ -191,10 +204,10 @@
           <div class="size-option" data-value="M">M</div>
           <div class="size-option" data-value="L">L</div>
           <div class="size-option" data-value="XL">XL</div>
+          <div class="size-option" data-value="Única">Única</div>
         </div>
       </div>
 
-      <!-- COLORES -->
       <div>
         <label class="text-sm font-semibold block mb-2">Colores disponibles</label>
         <div class="flex flex-wrap gap-2" id="colores-container">
@@ -239,7 +252,6 @@ const SUPABASE_URL = 'https://dbyzwdogpyebogostfin.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRieXp3ZG9ncHllYm9nb3N0ZmluIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Mjg4NzEsImV4cCI6MjExMjAwNDg3MX0.r1XqBjwZEV9w11jkD4CzaTQFwWoGiJ7Wk23q0i20EF8';
 const SUPABASE_SERVICE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRieXp3ZG9ncHllYm9nb3N0ZmluIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5NjQyODg3MSwiZXhwIjoyMTEyMDA0ODcxfQ.3wdEGt9Z8Tuo-aiBzNTn5rQegtq4pvXJ0dKO5LmttmA';
 
-const R2_PUBLIC_URL = 'https://pub-0a580c8e453c4481bde93b435e27d5b6.r2.dev';
 const WORKER_URL = 'https://byk-upload.byktiendacr.workers.dev';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
@@ -248,9 +260,7 @@ let uploadedImages = [];
 let editingProductId = null;
 let selectedTallas = [];
 let selectedColores = [];
-
-console.log('✅ Script cargado');
-console.log('Worker URL:', WORKER_URL);
+let configData = {};
 
 // ==================== LOGIN ====================
 async function doLogin() {
@@ -290,6 +300,7 @@ function switchScreen(name, linkEl) {
 
   if (name === 'dashboard') loadDashboard();
   if (name === 'products') loadProducts();
+  if (name === 'config') loadConfig();
 }
 
 // ==================== DASHBOARD ====================
@@ -357,31 +368,20 @@ async function saveProduct() {
   const precioOferta = document.getElementById('prod-precio-oferta').value ? parseInt(document.getElementById('prod-precio-oferta').value) : null;
   const stock = parseInt(document.getElementById('prod-stock').value) || 0;
 
-  if (!nombre) {
-    showToast('El nombre es obligatorio');
-    return;
-  }
-  if (precio < 1000) {
-    showToast('El precio mínimo es ₡1.000');
-    return;
-  }
-  if (precio > 10000000) {
-    showToast('El precio máximo es ₡10.000.000');
-    return;
-  }
-  if (precioOferta && precioOferta >= precio) {
-    showToast('El precio de oferta debe ser menor al precio normal');
-    return;
-  }
+  if (!nombre) { showToast('El nombre es obligatorio'); return; }
+  if (precio < 1000) { showToast('El precio mínimo es ₡1.000'); return; }
+  if (precio > 10000000) { showToast('El precio máximo es ₡10.000.000'); return; }
+  if (precioOferta && precioOferta >= precio) { showToast('El precio de oferta debe ser menor al precio normal'); return; }
 
+  const categoria = document.getElementById('prod-categoria').value;
   const producto = {
     nombre,
     slug: nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
     descripcion: document.getElementById('prod-descripcion').value,
     precio,
     precio_oferta: precioOferta,
-    categoria: document.getElementById('prod-categoria').value,
-    genero: document.getElementById('prod-categoria').value === 'sneakers' || document.getElementById('prod-categoria').value === 'accesorios' ? 'unisex' : document.getElementById('prod-categoria').value,
+    categoria,
+    genero: categoria === 'sneakers' || categoria === 'accesorios' ? 'unisex' : categoria,
     marca: document.getElementById('prod-marca').value,
     sku: document.getElementById('prod-sku').value,
     tallas: selectedTallas,
@@ -393,8 +393,6 @@ async function saveProduct() {
     activo: document.getElementById('prod-activo').value === 'true'
   };
 
-  console.log('Guardando producto:', producto);
-
   let result;
   if (editingProductId) {
     result = await sb.from('productos').update(producto).eq('id', editingProductId);
@@ -404,7 +402,6 @@ async function saveProduct() {
 
   if (result.error) {
     showToast('Error: ' + result.error.message);
-    console.error(result.error);
     return;
   }
 
@@ -450,10 +447,7 @@ async function editProduct(id) {
 async function deleteProduct(id) {
   if (!confirm('¿Eliminar este producto?')) return;
   const { error } = await sb.from('productos').delete().eq('id', id);
-  if (error) {
-    showToast('Error: ' + error.message);
-    return;
-  }
+  if (error) { showToast('Error: ' + error.message); return; }
   showToast('Producto eliminado');
   loadProducts();
 }
@@ -461,24 +455,12 @@ async function deleteProduct(id) {
 // ==================== IMÁGENES VIA WORKER ====================
 function setupImageUpload() {
   const input = document.getElementById('imageInput');
-  if (!input) {
-    console.error('❌ No se encontró #imageInput');
-    return;
-  }
-  
-  console.log('✅ Input de imágenes encontrado');
-  console.log('🔗 Worker URL:', WORKER_URL);
+  if (!input) return;
   
   input.addEventListener('change', async function(event) {
-    console.log('📸 Evento change disparado');
-    
     const files = event.target.files;
-    if (!files.length) {
-      console.log('No hay archivos');
-      return;
-    }
+    if (!files.length) return;
 
-    console.log('Archivos seleccionados:', files.length);
     showToast('Procesando imágenes...');
 
     const mimeMap = {
@@ -487,8 +469,6 @@ function setupImageUpload() {
     };
 
     for (let file of files) {
-      console.log('Procesando archivo:', file.name, 'Tipo:', file.type, 'Tamaño:', file.size);
-      
       const ext = file.name.split('.').pop().toLowerCase();
       let finalBlob = file;
       let finalType = mimeMap[ext] || file.type || 'image/jpeg';
@@ -496,14 +476,11 @@ function setupImageUpload() {
 
       if (ext === 'avif') {
         try {
-          console.log('Convirtiendo AVIF a WebP...');
           const converted = await convertToWebP(file, 0.85);
           finalBlob = converted.blob;
           finalType = 'image/webp';
           finalExt = 'webp';
-          console.log('AVIF convertido a WebP:', finalBlob.size, 'bytes');
         } catch (err) {
-          console.error('Error convirtiendo AVIF:', err);
           showToast('No se pudo convertir: ' + file.name);
           continue;
         }
@@ -512,9 +489,6 @@ function setupImageUpload() {
       const baseName = file.name.replace(/\.[^.]+$/, '').replace(/\s+/g, '-').toLowerCase();
       const fileName = `${Date.now()}-${baseName}.${finalExt}`;
 
-      console.log('📤 Enviando al Worker:', fileName);
-      console.log('URL completa:', `${WORKER_URL}?file=${encodeURIComponent(fileName)}`);
-
       try {
         const response = await fetch(`${WORKER_URL}?file=${encodeURIComponent(fileName)}`, {
           method: 'POST',
@@ -522,28 +496,23 @@ function setupImageUpload() {
           body: finalBlob
         });
 
-        console.log('📥 Respuesta del Worker:', response.status, response.statusText);
-
         if (!response.ok) {
           const errorText = await response.text();
-          console.error('❌ Error del Worker:', errorText);
           throw new Error(`Error ${response.status}: ${errorText}`);
         }
 
         const data = await response.json();
-        console.log('✅ Imagen subida:', data.url);
-        
         uploadedImages.push(data.url);
-        console.log('Total de imágenes:', uploadedImages.length);
+        console.log('✅ Imagen subida:', data.url);
       } catch (err) {
-        console.error('❌ Error subiendo imagen:', err);
+        console.error('❌ Error:', err);
         showToast('Error subiendo: ' + file.name);
       }
     }
 
     renderImagePreviews();
-    showToast(`${files.length} imagen(es) subida(s)`);
-    input.value = '';
+    showToast('Imágenes listas');
+    event.target.value = '';
   });
 }
 
@@ -575,7 +544,7 @@ function renderImagePreviews() {
   
   container.innerHTML = uploadedImages.map((url, index) => `
     <div class="image-preview">
-      <img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;" onerror="this.style.background='#fee2e2'"/>
+      <img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:6px;"/>
       <button onclick="removeImage(${index})" style="position:absolute;top:-8px;right:-8px;background:#e31837;color:white;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;border:none;">×</button>
     </div>
   `).join('');
@@ -597,7 +566,6 @@ function setupTallasColores() {
       } else {
         selectedTallas = selectedTallas.filter(t => t !== value);
       }
-      console.log('Tallas seleccionadas:', selectedTallas);
     });
   });
 
@@ -610,9 +578,175 @@ function setupTallasColores() {
       } else {
         selectedColores = selectedColores.filter(c => c !== value);
       }
-      console.log('Colores seleccionados:', selectedColores);
     });
   });
+}
+
+// ==================== CONFIGURACIÓN DE IMÁGENES ====================
+async function loadConfig() {
+  const { data, error } = await sb.from('config').select('*');
+  if (error) {
+    showToast('Error cargando config');
+    return;
+  }
+
+  configData = {};
+  data.forEach(item => {
+    configData[item.clave] = { valor: item.valor, tipo: item.tipo };
+  });
+
+  renderConfig();
+}
+
+function renderConfig() {
+  const container = document.getElementById('config-container');
+  
+  const grupos = [
+    {
+      titulo: 'Hero (pantalla principal)',
+      items: [
+        { clave: 'hero_imagen', label: 'Imagen del hero', tipo: 'image' },
+        { clave: 'hero_titulo_1', label: 'Título línea 1', tipo: 'text' },
+        { clave: 'hero_titulo_2', label: 'Título línea 2 (rojo)', tipo: 'text' },
+        { clave: 'hero_subtitulo', label: 'Subtítulo', tipo: 'text' },
+      ]
+    },
+    {
+      titulo: 'Categorías',
+      items: [
+        { clave: 'cat_hombre', label: 'Hombre', tipo: 'image' },
+        { clave: 'cat_mujer', label: 'Mujer', tipo: 'image' },
+        { clave: 'cat_sneakers', label: 'Sneakers', tipo: 'image' },
+        { clave: 'cat_accesorios', label: 'Accesorios', tipo: 'image' },
+      ]
+    },
+    {
+      titulo: 'Instagram (6 fotos)',
+      items: [
+        { clave: 'ig_1', label: 'Foto 1', tipo: 'image' },
+        { clave: 'ig_2', label: 'Foto 2', tipo: 'image' },
+        { clave: 'ig_3', label: 'Foto 3', tipo: 'image' },
+        { clave: 'ig_4', label: 'Foto 4', tipo: 'image' },
+        { clave: 'ig_5', label: 'Foto 5', tipo: 'image' },
+        { clave: 'ig_6', label: 'Foto 6', tipo: 'image' },
+      ]
+    },
+    {
+      titulo: 'Contacto',
+      items: [
+        { clave: 'instagram_url', label: 'URL de Instagram', tipo: 'text' },
+        { clave: 'whatsapp_numero', label: 'Número WhatsApp (con código país)', tipo: 'text' },
+      ]
+    }
+  ];
+
+  container.innerHTML = grupos.map(grupo => `
+    <div class="bg-white rounded-lg border border-gray-200 p-6">
+      <h2 class="display text-xl mb-4">${grupo.titulo}</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        ${grupo.items.map(item => {
+          const valor = configData[item.clave]?.valor || '';
+          if (item.tipo === 'image') {
+            return `
+            <div class="config-image-card">
+              <img src="${valor || 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><rect fill="#f5f5f5" width="300" height="200"/><text x="150" y="105" font-family="Arial" font-size="14" fill="#999" text-anchor="middle">Sin imagen</text></svg>')}" 
+                   id="preview-${item.clave}"
+                   onerror="this.src='data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns=\\"http://www.w3.org/2000/svg\\" viewBox=\\"0 0 300 200\\"><rect fill=\\"#fee2e2\\" width=\\"300\\" height=\\"200\\"/><text x=\\"150\\" y=\\"105\\" font-family=\\"Arial\\" font-size=\\"14\\" fill=\\"#991b1b\\" text-anchor=\\"middle\\">Error al cargar</text></svg>')"/>
+              <p class="text-sm font-semibold mb-2">${item.label}</p>
+              <input type="file" accept="image/*" class="hidden" id="file-${item.clave}" onchange="handleConfigImageUpload(event, '${item.clave}')"/>
+              <button onclick="document.getElementById('file-${item.clave}').click()" class="btn-secondary text-xs w-full py-2">Cambiar imagen</button>
+              <input type="text" class="form-input mt-2 text-xs" placeholder="O pegá una URL" value="${valor}" onchange="configData['${item.clave}'].valor = this.value; document.getElementById('preview-${item.clave}').src = this.value;"/>
+            </div>
+            `;
+          } else {
+            return `
+            <div class="col-span-1 md:col-span-2 lg:col-span-4">
+              <label class="text-sm font-semibold block mb-2">${item.label}</label>
+              <input type="text" class="form-input" value="${valor}" onchange="configData['${item.clave}'].valor = this.value"/>
+            </div>
+            `;
+          }
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function handleConfigImageUpload(event, clave) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const mimeMap = {
+    'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png',
+    'webp': 'image/webp', 'avif': 'image/avif', 'gif': 'image/gif'
+  };
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  let finalBlob = file;
+  let finalType = mimeMap[ext] || file.type || 'image/jpeg';
+  let finalExt = ext;
+
+  if (ext === 'avif') {
+    try {
+      const converted = await convertToWebP(file, 0.85);
+      finalBlob = converted.blob;
+      finalType = 'image/webp';
+      finalExt = 'webp';
+    } catch (err) {
+      showToast('No se pudo convertir');
+      return;
+    }
+  }
+
+  const baseName = file.name.replace(/\.[^.]+$/, '').replace(/\s+/g, '-').toLowerCase();
+  const fileName = `config-${Date.now()}-${baseName}.${finalExt}`;
+
+  showToast('Subiendo...');
+
+  try {
+    const response = await fetch(`${WORKER_URL}?file=${encodeURIComponent(fileName)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': finalType },
+      body: finalBlob
+    });
+
+    if (!response.ok) throw new Error('Error subiendo');
+
+    const data = await response.json();
+    configData[clave].valor = data.url;
+    document.getElementById('preview-' + clave).src = data.url;
+    showToast('Imagen actualizada. Guardá los cambios.');
+  } catch (err) {
+    console.error('❌ Error:', err);
+    showToast('Error subiendo imagen');
+  }
+}
+
+async function saveConfig() {
+  showToast('Guardando...');
+  
+  const entries = Object.entries(configData);
+  let errors = 0;
+
+  for (const [clave, item] of entries) {
+    const { error } = await sb.from('config').upsert({
+      clave,
+      valor: item.valor,
+      tipo: item.tipo,
+      actualizado_en: new Date().toISOString()
+    }, { onConflict: 'clave' });
+
+    if (error) {
+      console.error('Error guardando', clave, error);
+      errors++;
+    }
+  }
+
+  if (errors === 0) {
+    showToast('✅ Todo guardado. Recargá la tienda.');
+  } else {
+    showToast(`${errors} error(es) al guardar. Revisá la consola.`);
+  }
 }
 
 // ==================== MODAL ====================
@@ -647,9 +781,7 @@ function showToast(msg) {
   setTimeout(() => toast.classList.remove('show'), 3000);
 }
 
-// ==================== INICIALIZACIÓN ====================
 document.addEventListener('DOMContentLoaded', () => {
-  console.log('🚀 DOM cargado');
   setupImageUpload();
   setupTallasColores();
 });
