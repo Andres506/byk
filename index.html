@@ -198,31 +198,19 @@
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
       <a href="#" onclick="showScreen('category', 'hombre')" class="cat-card aspect-[3/4]">
         <img id="cat-hombre" src="" alt="Hombre"/>
-        <div class="overlay">
-          <h3 class="display text-3xl md:text-4xl mb-2">Hombre</h3>
-          <p class="text-sm font-semibold">Ver todo →</p>
-        </div>
+        <div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Hombre</h3><p class="text-sm font-semibold">Ver todo →</p></div>
       </a>
       <a href="#" onclick="showScreen('category', 'mujer')" class="cat-card aspect-[3/4]">
         <img id="cat-mujer" src="" alt="Mujer"/>
-        <div class="overlay">
-          <h3 class="display text-3xl md:text-4xl mb-2">Mujer</h3>
-          <p class="text-sm font-semibold">Ver todo →</p>
-        </div>
+        <div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Mujer</h3><p class="text-sm font-semibold">Ver todo →</p></div>
       </a>
       <a href="#" onclick="showScreen('category', 'sneakers')" class="cat-card aspect-[3/4]">
         <img id="cat-sneakers" src="" alt="Sneakers"/>
-        <div class="overlay">
-          <h3 class="display text-3xl md:text-4xl mb-2">Sneakers</h3>
-          <p class="text-sm font-semibold">Ver todo →</p>
-        </div>
+        <div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Sneakers</h3><p class="text-sm font-semibold">Ver todo →</p></div>
       </a>
       <a href="#" onclick="showScreen('category', 'accesorios')" class="cat-card aspect-[3/4]">
         <img id="cat-accesorios" src="" alt="Accesorios"/>
-        <div class="overlay">
-          <h3 class="display text-3xl md:text-4xl mb-2">Accesorios</h3>
-          <p class="text-sm font-semibold">Ver todo →</p>
-        </div>
+        <div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Accesorios</h3><p class="text-sm font-semibold">Ver todo →</p></div>
       </a>
     </div>
   </section>
@@ -492,19 +480,16 @@ async function loadConfig() {
 }
 
 function applyConfig() {
-  // Hero
   if (config.hero_imagen) document.getElementById('heroImage').src = config.hero_imagen;
   if (config.hero_titulo_1) document.getElementById('heroTitulo1').textContent = config.hero_titulo_1;
   if (config.hero_titulo_2) document.getElementById('heroTitulo2').textContent = config.hero_titulo_2;
   if (config.hero_subtitulo) document.getElementById('heroSubtitulo').textContent = config.hero_subtitulo;
 
-  // Categorías
   if (config.cat_hombre) document.getElementById('cat-hombre').src = config.cat_hombre;
   if (config.cat_mujer) document.getElementById('cat-mujer').src = config.cat_mujer;
   if (config.cat_sneakers) document.getElementById('cat-sneakers').src = config.cat_sneakers;
   if (config.cat_accesorios) document.getElementById('cat-accesorios').src = config.cat_accesorios;
 
-  // Instagram
   const igGrid = document.getElementById('igGrid');
   const igHtml = [];
   for (let i = 1; i <= 6; i++) {
@@ -522,10 +507,8 @@ function applyConfig() {
   }
   igGrid.innerHTML = igHtml.join('');
 
-  // Instagram link
   if (config.instagram_url) document.getElementById('instagramLink').href = config.instagram_url;
 
-  // WhatsApp
   if (config.whatsapp_numero) {
     document.getElementById('whatsappLink').href = `https://wa.me/${config.whatsapp_numero}?text=Hola%20BYK,%20quiero%20info%20sobre%20un%20producto`;
   }
@@ -593,7 +576,6 @@ function showScreen(screen, category = null) {
     currentCategory = category || 'all';
     currentFilter = 'all';
     currentBrand = null;
-    // Resetear chips de filtro
     document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
     document.querySelector('.filter-chip[data-filter="all"]').classList.add('active');
     renderCategory();
@@ -612,7 +594,7 @@ function toggleCart() {
 // ==================== FILTROS FUNCIONALES ====================
 function setFilter(filter, btn) {
   currentFilter = filter;
-  currentBrand = null; // Resetear marca cuando se cambia filtro
+  currentBrand = null;
   document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   applyFilters();
@@ -623,12 +605,10 @@ function filterByBrand(brand) {
   currentFilter = 'all';
   currentBrand = brand;
   
-  // Resetear chips
   document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
   document.querySelector('.filter-chip[data-filter="all"]').classList.add('active');
   
   showScreen('category', 'all');
-  // Sobrescribir el título para mostrar la marca
   document.getElementById('categoryTitle').textContent = brand;
   document.getElementById('categoryBreadcrumb').textContent = brand;
   applyFilters();
@@ -637,11 +617,11 @@ function filterByBrand(brand) {
 function applyFilters() {
   let filtered = [...products];
 
-  // 1. Filtrar por categoría (gender/category)
+  // 1. Filtrar por categoría (USANDO category, NO gender)
   if (currentCategory === 'hombre') {
-    filtered = filtered.filter(p => p.gender === 'hombre' || p.gender === 'unisex');
+    filtered = filtered.filter(p => p.category === 'hombre');
   } else if (currentCategory === 'mujer') {
-    filtered = filtered.filter(p => p.gender === 'mujer' || p.gender === 'unisex');
+    filtered = filtered.filter(p => p.category === 'mujer');
   } else if (currentCategory === 'sneakers') {
     filtered = filtered.filter(p => p.category === 'sneakers');
   } else if (currentCategory === 'accesorios') {
