@@ -17,7 +17,6 @@
   ::-webkit-scrollbar { width: 10px; }
   ::-webkit-scrollbar-track { background: var(--gray); }
   ::-webkit-scrollbar-thumb { background: var(--fg); }
-  
   .scroll-progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--red); z-index: 1000; width: 0%; transition: width 0.1s; }
   .screen { display: none; }
   .screen.active { display: block; }
@@ -77,13 +76,10 @@
   .ig-item:hover img { transform: scale(1.08); }
   .ig-item .ig-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; color: white; }
   .ig-item:hover .ig-overlay { opacity: 1; }
-  
   .whatsapp-btn { position: fixed; bottom: 24px; left: 24px; width: 56px; height: 56px; background: #25D366; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 90; box-shadow: 0 4px 12px rgba(37, 211, 102, 0.4); transition: transform 0.2s; }
   .whatsapp-btn:hover { transform: scale(1.1); }
-  
   .live-dot { width: 8px; height: 8px; background: #22c55e; border-radius: 50%; display: inline-block; margin-right: 6px; animation: pulse-live 2s infinite; }
   @keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-  
   .last-sale { background: rgba(227, 24, 55, 0.1); border-left: 3px solid var(--red); padding: 8px 16px; font-size: 12px; display: inline-flex; align-items: center; gap: 8px; }
 </style>
 </head>
@@ -166,7 +162,7 @@
 
 <!-- HOME -->
 <div id="screen-home" class="screen active">
-  <section class="relative h-[85vh] overflow-hidden">
+  <section class="relative h-[85vh] overflow-hidden bg-black">
     <img src="https://images.unsplash.com/photo-1556906781-9a412961c28c?w=1920&q=80" alt="Hero" class="w-full h-full object-cover"/>
     <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent"></div>
     <div class="absolute inset-0 flex items-center px-6 md:px-12">
@@ -194,20 +190,44 @@
   </div>
 
   <section class="px-4 md:px-12 py-16">
-    <div class="mb-12 reveal">
+    <div class="mb-12">
       <h2 class="display text-4xl md:text-6xl leading-[1]">Compra por categoría</h2>
       <p class="text-[#666] mt-3 max-w-md">Elegí tu carril. Tenemos de todo, pero no tenemos tiempo que perder.</p>
     </div>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <a href="#" onclick="showScreen('category', 'hombre')" class="cat-card aspect-[3/4] reveal"><img src="https://images.unsplash.com/photo-1617137968427-85924c800a22?w=600&q=80" alt="Hombre"/><div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Hombre</h3><p class="text-sm font-semibold">Ver todo →</p></div></a>
-      <a href="#" onclick="showScreen('category', 'mujer')" class="cat-card aspect-[3/4] reveal" style="transition-delay: 0.1s"><img src="https://images.unsplash.com/photo-1581044777550-4cfa60707c03?w=600&q=80" alt="Mujer"/><div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Mujer</h3><p class="text-sm font-semibold">Ver todo →</p></div></a>
-      <a href="#" onclick="showScreen('category', 'sneakers')" class="cat-card aspect-[3/4] reveal" style="transition-delay: 0.2s"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80" alt="Sneakers"/><div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Sneakers</h3><p class="text-sm font-semibold">Ver todo →</p></div></a>
-      <a href="#" onclick="showScreen('category', 'accesorios')" class="cat-card aspect-[3/4] reveal" style="transition-delay: 0.3s"><img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80" alt="Accesorios"/><div class="overlay"><h3 class="display text-3xl md:text-4xl mb-2">Accesorios</h3><p class="text-sm font-semibold">Ver todo →</p></div></a>
+      <a href="#" onclick="showScreen('category', 'hombre')" class="cat-card aspect-[3/4]">
+        <img src="https://images.unsplash.com/photo-1617137968427-85924c800a22?w=600&q=80" alt="Hombre"/>
+        <div class="overlay">
+          <h3 class="display text-3xl md:text-4xl mb-2">Hombre</h3>
+          <p class="text-sm font-semibold">Ver todo →</p>
+        </div>
+      </a>
+      <a href="#" onclick="showScreen('category', 'mujer')" class="cat-card aspect-[3/4]">
+        <img src="https://images.unsplash.com/photo-1581044777550-4cfa60707c03?w=600&q=80" alt="Mujer"/>
+        <div class="overlay">
+          <h3 class="display text-3xl md:text-4xl mb-2">Mujer</h3>
+          <p class="text-sm font-semibold">Ver todo →</p>
+        </div>
+      </a>
+      <a href="#" onclick="showScreen('category', 'sneakers')" class="cat-card aspect-[3/4]">
+        <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80" alt="Sneakers"/>
+        <div class="overlay">
+          <h3 class="display text-3xl md:text-4xl mb-2">Sneakers</h3>
+          <p class="text-sm font-semibold">Ver todo →</p>
+        </div>
+      </a>
+      <a href="#" onclick="showScreen('category', 'accesorios')" class="cat-card aspect-[3/4]">
+        <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80" alt="Accesorios"/>
+        <div class="overlay">
+          <h3 class="display text-3xl md:text-4xl mb-2">Accesorios</h3>
+          <p class="text-sm font-semibold">Ver todo →</p>
+        </div>
+      </a>
     </div>
   </section>
 
   <section class="px-4 md:px-12 py-16 bg-[#f5f5f5]">
-    <div class="flex justify-between items-end mb-12 reveal">
+    <div class="flex justify-between items-end mb-12">
       <div>
         <p class="text-sm font-semibold text-[#e31837] mb-2">Acaba de llegar</p>
         <h2 class="display text-4xl md:text-6xl leading-[1]">New in</h2>
@@ -219,7 +239,7 @@
   </section>
 
   <section class="px-4 md:px-12 py-16">
-    <div class="flex justify-between items-end mb-12 reveal">
+    <div class="flex justify-between items-end mb-12">
       <div>
         <p class="text-sm font-semibold text-[#e31837] mb-2">Lo que más se está vendiendo</p>
         <h2 class="display text-4xl md:text-6xl leading-[1]">Trending</h2>
@@ -231,9 +251,10 @@
   </section>
 
   <section class="px-4 md:px-12 py-16 bg-black text-white">
-    <div class="mb-12 reveal">
+    <div class="mb-12">
       <p class="text-sm font-semibold text-[#e31837] mb-2">Marcas que manejamos</p>
       <h2 class="display text-4xl md:text-6xl leading-[1]">Shop by brand</h2>
+      <p class="text-white/60 mt-3 text-sm max-w-md">Solo marcas que conocemos y en las que confiamos.</p>
     </div>
     <div class="grid grid-cols-3 md:grid-cols-6 gap-8 items-center">
       <div class="brand-logo display text-2xl md:text-3xl text-center font-bold">NIKE</div>
@@ -246,7 +267,7 @@
   </section>
 
   <section class="px-4 md:px-12 py-16">
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4 reveal">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
       <div>
         <p class="text-sm font-semibold text-[#e31837] mb-2">Síguenos</p>
         <h2 class="display text-4xl md:text-6xl leading-[1]">@byk.cr</h2>
@@ -257,7 +278,7 @@
         Seguir en Instagram
       </a>
     </div>
-    <div class="ig-grid reveal">
+    <div class="ig-grid">
       <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
       <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
       <a href="https://instagram.com/byk.cr" target="_blank" class="ig-item"><img src="https://images.unsplash.com/photo-1556906781-9a412961c28c?w=400&q=80" alt="Instagram"/><div class="ig-overlay"><svg class="w-8 h-8" fill="white" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162z"/></svg></div></a>
@@ -417,10 +438,8 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Placeholder SVG inline — NINGÚN adblocker lo puede bloquear
-const BYK_PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect fill="#f5f5f5" width="600" height="800"/><text x="300" y="400" font-family="Arial Black, sans-serif" font-size="72" font-weight="900" fill="#0a0a0a" text-anchor="middle" dominant-baseline="middle">BYK<tspan fill="#e31837">.</tspan></text></svg>'
-);
+// Placeholder SVG inline (no lo bloquea ningún adblocker)
+const BYK_PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect fill="#f5f5f5" width="600" height="800"/><text x="300" y="400" font-family="Arial Black, sans-serif" font-size="72" font-weight="900" fill="#0a0a0a" text-anchor="middle" dominant-baseline="middle">BYK<tspan fill="#e31837">.</tspan></text></svg>');
 
 let products = [];
 let cart = [];
@@ -487,8 +506,8 @@ async function loadProducts() {
 function renderHome() {
   const newIn = products.filter(p => p.isNew).slice(0, 4);
   const trending = products.filter(p => p.isTrending).slice(0, 4);
-  document.getElementById('newInGrid').innerHTML = newIn.map(renderProductCard).join('');
-  document.getElementById('trendingGrid').innerHTML = trending.map(renderProductCard).join('');
+  document.getElementById('newInGrid').innerHTML = newIn.length > 0 ? newIn.map(renderProductCard).join('') : '<p class="text-gray-500 col-span-4">Aún no hay productos nuevos.</p>';
+  document.getElementById('trendingGrid').innerHTML = trending.length > 0 ? trending.map(renderProductCard).join('') : '<p class="text-gray-500 col-span-4">Aún no hay productos trending.</p>';
 }
 
 function renderProductCard(product) {
@@ -538,7 +557,7 @@ function renderCategory(category) {
   else if (category === 'sale') filtered = products.filter(p => p.isSale);
 
   document.getElementById('categoryCount').textContent = `${filtered.length} producto${filtered.length !== 1 ? 's' : ''}`;
-  document.getElementById('categoryGrid').innerHTML = filtered.map(renderProductCard).join('');
+  document.getElementById('categoryGrid').innerHTML = filtered.length > 0 ? filtered.map(renderProductCard).join('') : '<p class="text-gray-500 col-span-4">No hay productos en esta categoría.</p>';
 }
 
 function setFilter(btn, filter) {
