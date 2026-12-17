@@ -39,8 +39,13 @@
   .size-option, .color-option { padding: 8px 16px; border: 2px solid #d1d5db; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-size: 13px; font-weight: 600; }
   .size-option:hover, .color-option:hover { border-color: #e31837; }
   .size-option.selected, .color-option.selected { background: #e31837; color: white; border-color: #e31837; }
+  .stock-input { width: 70px; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 13px; text-align: center; }
+  .stock-input:focus { border-color: #e31837; outline: none; }
   .config-image-card { background: white; border: 1px solid #e5e5e5; border-radius: 8px; padding: 16px; }
   .config-image-card img { width: 100%; height: 120px; object-fit: cover; border-radius: 6px; margin-bottom: 12px; background: #f5f5f5; }
+  .talla-stock-row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #f9fafb; border-radius: 6px; margin-bottom: 6px; }
+  .talla-stock-row .talla-label { font-weight: 600; min-width: 40px; font-size: 14px; }
+  .talla-stock-row .stock-disponible { font-size: 12px; color: #666; margin-left: auto; }
 </style>
 </head>
 <body>
@@ -138,18 +143,30 @@
 
       <div id="screen-customers" class="admin-screen p-8">
         <h1 class="display text-3xl mb-6">Clientes</h1>
-        <div class="bg-white rounded-lg border border-gray-200 p-8 text-center text-gray-500">Aún no hay clientes.</div>
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+          <table class="w-full">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Cliente</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Email</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Teléfono</th>
+                <th class="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Registro</th>
+              </tr>
+            </thead>
+            <tbody id="customers-table" class="divide-y divide-gray-200">
+              <tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div id="screen-config" class="admin-screen p-8">
         <h1 class="display text-3xl mb-2">Imágenes y textos</h1>
-        <p class="text-gray-600 mb-8">Cambiá las imágenes de la tienda. Se reflejan al instante.</p>
+        <p class="text-gray-600 mb-8">Cambiá las imágenes de la tienda.</p>
         <div id="config-container" class="space-y-8">
           <div class="text-gray-500">Cargando configuración...</div>
         </div>
-        <div class="mt-8">
-          <button onclick="saveConfig()" class="btn-primary">Guardar todos los cambios</button>
-        </div>
+        <div class="mt-8"><button onclick="saveConfig()" class="btn-primary">Guardar todos los cambios</button></div>
       </div>
     </main>
   </div>
@@ -204,9 +221,11 @@
         </div>
       </div>
 
+      <!-- TALLAS CON STOCK INDIVIDUAL -->
       <div>
-        <label class="text-sm font-semibold block mb-2">Tallas disponibles</label>
-        <div class="flex flex-wrap gap-2" id="tallas-container">
+        <label class="text-sm font-semibold block mb-2">Tallas y stock por talla</label>
+        <p class="text-xs text-gray-500 mb-3">Seleccioná las tallas disponibles y asigná stock a cada una</p>
+        <div class="flex flex-wrap gap-2 mb-4" id="tallas-selector">
           <div class="size-option" data-value="38">38</div>
           <div class="size-option" data-value="39">39</div>
           <div class="size-option" data-value="40">40</div>
@@ -221,8 +240,14 @@
           <div class="size-option" data-value="XL">XL</div>
           <div class="size-option" data-value="Única">Única</div>
         </div>
+        <div id="stock-por-talla" class="space-y-2"></div>
+        <div class="mt-3 p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+          <span class="text-sm font-semibold">Stock total:</span>
+          <span class="display text-xl" id="stock-total-display">0</span>
+        </div>
       </div>
 
+      <!-- COLORES -->
       <div>
         <label class="text-sm font-semibold block mb-2">Colores disponibles</label>
         <div class="flex flex-wrap gap-2" id="colores-container">
@@ -237,7 +262,6 @@
       </div>
 
       <div class="grid grid-cols-2 gap-4">
-        <div><label class="text-sm font-semibold block mb-2">Stock</label><input type="number" class="form-input" id="prod-stock" min="0" max="10000"/></div>
         <div>
           <label class="text-sm font-semibold block mb-2">Estado</label>
           <select class="form-input" id="prod-activo">
@@ -276,6 +300,7 @@
           <option value="entregado">Entregado</option>
           <option value="cancelado">Cancelado</option>
         </select>
+        <p class="text-xs text-gray-500 mt-2">⚠️ Al marcar como "Pagado" o "Enviado" se descuenta el stock automáticamente. Al marcar como "Cancelado" se devuelve.</p>
       </div>
       <div class="bg-gray-50 rounded-lg p-4">
         <h3 class="display font-bold mb-3">Cliente</h3>
@@ -299,6 +324,7 @@
           <div class="flex justify-between pt-2 border-t border-gray-300 font-bold"><span>Total</span><span id="order-total">₡0</span></div>
         </div>
         <p class="text-xs text-[#666] mt-3" id="order-pago"></p>
+        <p class="text-xs mt-2" id="order-stock-status"></p>
       </div>
     </div>
     <div class="p-6 border-t border-gray-200 flex justify-end gap-3 sticky bottom-0 bg-white">
@@ -322,23 +348,18 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 let uploadedImages = [];
 let editingProductId = null;
 let editingOrderId = null;
+let editingOrderEstado = null;
 let selectedTallas = [];
 let selectedColores = [];
+let stockPorTalla = {};
 let configData = {};
 
 async function doLogin() {
   const email = document.getElementById('login-email').value;
   const password = document.getElementById('login-password').value;
-
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) { showToast('Error: ' + error.message); return; }
-
-  if (email !== 'admin@byk.cr') {
-    showToast('Este usuario no tiene permisos de admin');
-    await sb.auth.signOut();
-    return;
-  }
-
+  if (email !== 'admin@byk.cr') { showToast('Sin permisos'); await sb.auth.signOut(); return; }
   showToast('Bienvenido');
   document.getElementById('screen-login').classList.remove('active');
   document.getElementById('screen-admin').classList.add('active');
@@ -356,10 +377,10 @@ function switchScreen(name, linkEl) {
   document.getElementById('screen-' + name).classList.add('active');
   document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
   if (linkEl) linkEl.classList.add('active');
-
   if (name === 'dashboard') loadDashboard();
   if (name === 'products') loadProducts();
   if (name === 'orders') loadOrders();
+  if (name === 'customers') loadCustomers();
   if (name === 'config') loadConfig();
 }
 
@@ -367,17 +388,15 @@ async function loadDashboard() {
   const { count: totalProductos } = await sb.from('productos').select('*', { count: 'exact', head: true }).eq('activo', true);
   const { count: totalClientes } = await sb.from('clientes').select('*', { count: 'exact', head: true });
   const { data: pedidosHoy } = await sb.from('pedidos').select('*').gte('creado_en', new Date().toISOString().split('T')[0]);
-
   document.getElementById('stat-productos').textContent = totalProductos || 0;
   document.getElementById('stat-clientes').textContent = totalClientes || 0;
   document.getElementById('stat-pedidos').textContent = pedidosHoy?.length || 0;
-  const ventas = pedidosHoy?.filter(p => p.estado === 'pagado').reduce((s, p) => s + p.total, 0) || 0;
+  const ventas = pedidosHoy?.filter(p => p.estado === 'pagado' || p.estado === 'enviado' || p.estado === 'entregado').reduce((s, p) => s + p.total, 0) || 0;
   document.getElementById('stat-ventas').textContent = '₡' + ventas.toLocaleString();
 }
 
 async function loadProducts() {
   const { data, error } = await sb.from('productos').select('*').order('creado_en', { ascending: false });
-
   if (error) { console.error('Error:', error); showToast('Error cargando productos'); return; }
 
   const tbody = document.getElementById('productos-table');
@@ -387,43 +406,68 @@ async function loadProducts() {
   }
 
   tbody.innerHTML = data.map(p => {
-    const stockBadge = p.stock === 0 ? 'badge-danger' : (p.stock < 5 ? 'badge-warning' : 'badge-success');
-    const stockText = p.stock === 0 ? 'Sin stock' : (p.stock < 5 ? `⚡ ${p.stock}` : 'Activo');
+    const stockTotal = calcularStockTotal(p.stock_por_talla);
+    const stockBadge = stockTotal === 0 ? 'badge-danger' : (stockTotal < 5 ? 'badge-warning' : 'badge-success');
+    const stockText = stockTotal === 0 ? 'Agotado' : `${stockTotal} uds`;
+    
+    // Mostrar detalle de tallas con stock
+    const tallasConStock = p.stock_por_talla ? Object.entries(p.stock_por_talla).filter(([_, v]) => v > 0).map(([k, v]) => `${k}:${v}`).join(', ') : '-';
+    
     const img = p.imagenes && p.imagenes[0] ? p.imagenes[0] : 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#f5f5f5" width="100" height="100"/><text x="50" y="55" font-family="Arial" font-size="14" font-weight="900" fill="#0a0a0a" text-anchor="middle">BYK</text></svg>');
     
     return `<tr class="product-row">
       <td class="px-6 py-4"><div class="flex items-center gap-3"><img src="${img}" class="w-12 h-12 object-cover rounded"/><div><p class="text-sm font-semibold">${p.nombre}</p><p class="text-xs text-gray-500">${p.marca} · ${p.categoria}</p></div></div></td>
       <td class="px-6 py-4 text-sm text-gray-600">${p.sku || '-'}</td>
       <td class="px-6 py-4 text-sm font-semibold">₡${p.precio.toLocaleString()}</td>
-      <td class="px-6 py-4 text-sm">${p.stock}</td>
+      <td class="px-6 py-4"><span class="badge ${stockBadge}">${stockText}</span><br/><span class="text-[10px] text-gray-500">${tallasConStock}</span></td>
       <td class="px-6 py-4"><div class="flex gap-2"><button onclick="editProduct('${p.id}')" class="text-sm text-[#e31837] font-semibold">Editar</button><button onclick="deleteProduct('${p.id}')" class="text-sm text-gray-500">Eliminar</button></div></td>
     </tr>`;
   }).join('');
+}
+
+function calcularStockTotal(stockPorTalla) {
+  if (!stockPorTalla) return 0;
+  return Object.values(stockPorTalla).reduce((sum, val) => sum + (parseInt(val) || 0), 0);
 }
 
 async function saveProduct() {
   const nombre = document.getElementById('prod-nombre').value;
   const precio = parseInt(document.getElementById('prod-precio').value) || 0;
   const precioOferta = document.getElementById('prod-precio-oferta').value ? parseInt(document.getElementById('prod-precio-oferta').value) : null;
-  const stock = parseInt(document.getElementById('prod-stock').value) || 0;
 
   if (!nombre) { showToast('El nombre es obligatorio'); return; }
-  if (precio < 1000) { showToast('El precio mínimo es ₡1.000'); return; }
-  if (precio > 10000000) { showToast('El precio máximo es ₡10.000.000'); return; }
-  if (precioOferta && precioOferta >= precio) { showToast('El precio de oferta debe ser menor al precio normal'); return; }
+  if (precio < 1000) { showToast('Precio mínimo ₡1.000'); return; }
+  if (precio > 10000000) { showToast('Precio máximo ₡10.000.000'); return; }
+  if (precioOferta && precioOferta >= precio) { showToast('Precio oferta debe ser menor'); return; }
+  if (selectedTallas.length === 0) { showToast('Seleccioná al menos una talla'); return; }
 
+  // Validar que cada talla tenga stock >= 0
+  for (const talla of selectedTallas) {
+    const stock = parseInt(stockPorTalla[talla]) || 0;
+    if (stock < 0) {
+      showToast(`Stock inválido para talla ${talla}`);
+      return;
+    }
+  }
+
+  const stockTotal = calcularStockTotal(stockPorTalla);
   const categoria = document.getElementById('prod-categoria').value;
+  
   const producto = {
     nombre,
     slug: nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
     descripcion: document.getElementById('prod-descripcion').value,
-    precio, precio_oferta: precioOferta,
+    precio,
+    precio_oferta: precioOferta,
     categoria,
     genero: categoria === 'sneakers' || categoria === 'accesorios' ? 'unisex' : categoria,
     marca: document.getElementById('prod-marca').value,
     sku: document.getElementById('prod-sku').value,
-    tallas: selectedTallas, colores: selectedColores,
-    imagenes: uploadedImages, stock,
+    tallas: selectedTallas,
+    colores: selectedColores,
+    imagenes: uploadedImages,
+    stock: stockTotal,
+    stock_por_talla: stockPorTalla,
     es_nuevo: document.getElementById('prod-nuevo').checked,
     es_trending: document.getElementById('prod-trending').checked,
     activo: document.getElementById('prod-activo').value === 'true'
@@ -433,7 +477,7 @@ async function saveProduct() {
   if (editingProductId) result = await sb.from('productos').update(producto).eq('id', editingProductId);
   else result = await sb.from('productos').insert([producto]);
 
-  if (result.error) { showToast('Error: ' + result.error.message); return; }
+  if (result.error) { showToast('Error: ' + result.error.message); console.error(result.error); return; }
 
   showToast(editingProductId ? 'Producto actualizado' : 'Producto guardado');
   closeProductModal();
@@ -453,16 +497,22 @@ async function editProduct(id) {
   document.getElementById('prod-precio-oferta').value = data.precio_oferta || '';
   document.getElementById('prod-categoria').value = data.categoria || 'hombre';
   document.getElementById('prod-marca').value = data.marca || 'Nike';
-  document.getElementById('prod-stock').value = data.stock || 0;
   document.getElementById('prod-activo').value = data.activo ? 'true' : 'false';
   document.getElementById('prod-nuevo').checked = data.es_nuevo || false;
   document.getElementById('prod-trending').checked = data.es_trending || false;
 
   selectedTallas = data.tallas || [];
-  document.querySelectorAll('.size-option').forEach(el => el.classList.toggle('selected', selectedTallas.includes(el.dataset.value)));
+  document.querySelectorAll('.size-option').forEach(el => {
+    el.classList.toggle('selected', selectedTallas.includes(el.dataset.value));
+  });
 
   selectedColores = data.colores || [];
-  document.querySelectorAll('.color-option').forEach(el => el.classList.toggle('selected', selectedColores.includes(el.dataset.value)));
+  document.querySelectorAll('.color-option').forEach(el => {
+    el.classList.toggle('selected', selectedColores.includes(el.dataset.value));
+  });
+
+  stockPorTalla = data.stock_por_talla || {};
+  renderStockPorTalla();
 
   uploadedImages = data.imagenes || [];
   renderImagePreviews();
@@ -478,6 +528,41 @@ async function deleteProduct(id) {
   loadProducts();
 }
 
+// ==================== STOCK POR TALLA ====================
+function renderStockPorTalla() {
+  const container = document.getElementById('stock-por-talla');
+  if (selectedTallas.length === 0) {
+    container.innerHTML = '<p class="text-sm text-gray-500 italic">Seleccioná tallas arriba para asignar stock</p>';
+    document.getElementById('stock-total-display').textContent = '0';
+    return;
+  }
+
+  container.innerHTML = selectedTallas.map(talla => {
+    const stock = stockPorTalla[talla] || 0;
+    return `
+      <div class="talla-stock-row">
+        <span class="talla-label">Talla ${talla}</span>
+        <input type="number" class="stock-input" value="${stock}" min="0" max="999" 
+               onchange="actualizarStockTalla('${talla}', this.value)"
+               oninput="actualizarStockTalla('${talla}', this.value)"/>
+        <span class="text-xs text-gray-500">unidades</span>
+      </div>
+    `;
+  }).join('');
+
+  actualizarStockTotalDisplay();
+}
+
+function actualizarStockTalla(talla, valor) {
+  stockPorTalla[talla] = parseInt(valor) || 0;
+  actualizarStockTotalDisplay();
+}
+
+function actualizarStockTotalDisplay() {
+  const total = calcularStockTotal(stockPorTalla);
+  document.getElementById('stock-total-display').textContent = total;
+}
+
 // ==================== IMÁGENES VIA WORKER ====================
 function setupImageUpload() {
   const input = document.getElementById('imageInput');
@@ -488,7 +573,6 @@ function setupImageUpload() {
     if (!files.length) return;
 
     showToast('Procesando imágenes...');
-
     const mimeMap = { 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'avif': 'image/avif', 'gif': 'image/gif' };
 
     for (let file of files) {
@@ -515,9 +599,7 @@ function setupImageUpload() {
           headers: { 'Content-Type': finalType },
           body: finalBlob
         });
-
         if (!response.ok) throw new Error(`Error ${response.status}`);
-
         const data = await response.json();
         uploadedImages.push(data.url);
       } catch (err) {
@@ -573,8 +655,14 @@ function setupTallasColores() {
     el.addEventListener('click', function() {
       this.classList.toggle('selected');
       const value = this.dataset.value;
-      if (this.classList.contains('selected')) selectedTallas.push(value);
-      else selectedTallas = selectedTallas.filter(t => t !== value);
+      if (this.classList.contains('selected')) {
+        selectedTallas.push(value);
+        if (!(value in stockPorTalla)) stockPorTalla[value] = 0;
+      } else {
+        selectedTallas = selectedTallas.filter(t => t !== value);
+        delete stockPorTalla[value];
+      }
+      renderStockPorTalla();
     });
   });
 
@@ -591,7 +679,6 @@ function setupTallasColores() {
 // ==================== PEDIDOS ====================
 async function loadOrders() {
   const { data, error } = await sb.from('pedidos').select('*').order('creado_en', { ascending: false });
-
   if (error) { showToast('Error cargando pedidos'); return; }
 
   const tbody = document.getElementById('orders-table');
@@ -603,7 +690,9 @@ async function loadOrders() {
   const estadoBadge = { 'pendiente': 'badge-info', 'pagado': 'badge-success', 'enviado': 'badge-warning', 'entregado': 'badge-success', 'cancelado': 'badge-danger' };
   const estadoText = { 'pendiente': 'Pendiente', 'pagado': 'Pagado', 'enviado': 'Enviado', 'entregado': 'Entregado', 'cancelado': 'Cancelado' };
 
-  tbody.innerHTML = data.map(p => `
+  tbody.innerHTML = data.map(p => {
+    const stockStatus = p.stock_descontado ? '✅' : '⏳';
+    return `
     <tr class="product-row">
       <td class="px-6 py-4 text-sm font-semibold">#${p.numero_pedido}</td>
       <td class="px-6 py-4 text-sm">${p.cliente_nombre}<br/><span class="text-xs text-[#666]">${p.cliente_telefono || ''}</span></td>
@@ -611,8 +700,8 @@ async function loadOrders() {
       <td class="px-6 py-4"><span class="badge ${estadoBadge[p.estado] || 'badge-info'}">${estadoText[p.estado] || p.estado}</span></td>
       <td class="px-6 py-4 text-sm text-gray-600">${new Date(p.creado_en).toLocaleDateString('es-CR')}</td>
       <td class="px-6 py-4"><button onclick="editOrder('${p.id}')" class="text-sm text-[#e31837] font-semibold">Ver detalles</button></td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
 }
 
 async function editOrder(id) {
@@ -620,6 +709,8 @@ async function editOrder(id) {
   if (!data) return;
 
   editingOrderId = id;
+  editingOrderEstado = data.estado;
+  
   document.getElementById('orderModalTitle').textContent = `Pedido #${data.numero_pedido}`;
   document.getElementById('order-estado').value = data.estado;
   document.getElementById('order-cliente-nombre').innerHTML = `<strong>Nombre:</strong> ${data.cliente_nombre}`;
@@ -634,11 +725,19 @@ async function editOrder(id) {
   const pagoLabels = { 'sinpe': 'Sinpe Móvil', 'transferencia': 'Transferencia bancaria', 'contraentrega': 'Contra entrega' };
   document.getElementById('order-pago').textContent = `Método de pago: ${pagoLabels[data.metodo_pago] || data.metodo_pago}`;
 
+  // Mostrar estado de stock
+  const stockStatusEl = document.getElementById('order-stock-status');
+  if (data.stock_descontado) {
+    stockStatusEl.innerHTML = '<span class="text-green-600 font-semibold">✅ Stock ya descontado</span>';
+  } else {
+    stockStatusEl.innerHTML = '<span class="text-orange-600 font-semibold">⏳ Stock pendiente de descontar</span>';
+  }
+
   const productosContainer = document.getElementById('order-productos');
   if (data.pedido_items && data.pedido_items.length > 0) {
     productosContainer.innerHTML = data.pedido_items.map(item => `
       <div class="flex gap-3 pb-3 border-b border-gray-200">
-        <img src="${item.producto_imagen || 'https://via.placeholder.com/100'}" class="w-16 h-20 object-cover rounded"/>
+        <img src="${item.producto_imagen || ''}" class="w-16 h-20 object-cover rounded bg-gray-100"/>
         <div class="flex-1">
           <p class="text-sm font-semibold">${item.producto_nombre}</p>
           <p class="text-xs text-gray-500">${item.producto_marca} · Talla ${item.talla} · ${item.color}</p>
@@ -659,26 +758,108 @@ async function editOrder(id) {
 }
 
 async function updateOrder() {
-  const estado = document.getElementById('order-estado').value;
-
-  const { error } = await sb.from('pedidos').update({ estado }).eq('id', editingOrderId);
+  const nuevoEstado = document.getElementById('order-estado').value;
+  
+  const { error } = await sb.from('pedidos').update({ estado: nuevoEstado }).eq('id', editingOrderId);
   if (error) { showToast('Error actualizando'); return; }
 
-  showToast('Pedido actualizado');
+  // Lógica de stock según cambio de estado
+  const estadosQueDescuentan = ['pagado', 'enviado', 'entregado'];
+  const estabaDescontado = editingOrderEstado === 'pagado' || editingOrderEstado === 'enviado' || editingOrderEstado === 'entregado';
+  const ahoraDescuenta = estadosQueDescuentan.includes(nuevoEstado);
+
+  if (ahoraDescuenta && !estabaDescontado) {
+    // Transición: de pendiente/cancelado → pagado/enviado/entregado
+    await descontarStock(editingOrderId);
+    await sb.from('pedidos').update({ stock_descontado: true }).eq('id', editingOrderId);
+    showToast('✅ Pedido actualizado y stock descontado');
+  } else if (!ahoraDescuenta && estabaDescontado) {
+    // Transición: de pagado/enviado → pendiente/cancelado
+    await devolverStock(editingOrderId);
+    await sb.from('pedidos').update({ stock_descontado: false }).eq('id', editingOrderId);
+    showToast('⚠️ Stock devuelto (pedido no pagado)');
+  } else {
+    showToast('Pedido actualizado');
+  }
+
   closeOrderModal();
   loadOrders();
+}
+
+async function descontarStock(pedidoId) {
+  const { data: items } = await sb.from('pedido_items').select('producto_id, talla, cantidad').eq('pedido_id', pedidoId);
+  if (!items) return;
+
+  for (const item of items) {
+    const { data: producto } = await sb.from('productos').select('stock, stock_por_talla').eq('id', item.producto_id).single();
+    if (!producto) continue;
+
+    const stockPorTalla = producto.stock_por_talla || {};
+    const stockActualTalla = stockPorTalla[item.talla] || 0;
+    const nuevoStockTalla = Math.max(0, stockActualTalla - item.cantidad);
+    stockPorTalla[item.talla] = nuevoStockTalla;
+
+    const stockTotal = Object.values(stockPorTalla).reduce((sum, v) => sum + (parseInt(v) || 0), 0);
+
+    await sb.from('productos').update({ 
+      stock: stockTotal, 
+      stock_por_talla: stockPorTalla 
+    }).eq('id', item.producto_id);
+  }
+}
+
+async function devolverStock(pedidoId) {
+  const { data: items } = await sb.from('pedido_items').select('producto_id, talla, cantidad').eq('pedido_id', pedidoId);
+  if (!items) return;
+
+  for (const item of items) {
+    const { data: producto } = await sb.from('productos').select('stock, stock_por_talla').eq('id', item.producto_id).single();
+    if (!producto) continue;
+
+    const stockPorTalla = producto.stock_por_talla || {};
+    const stockActualTalla = stockPorTalla[item.talla] || 0;
+    stockPorTalla[item.talla] = stockActualTalla + item.cantidad;
+
+    const stockTotal = Object.values(stockPorTalla).reduce((sum, v) => sum + (parseInt(v) || 0), 0);
+
+    await sb.from('productos').update({ 
+      stock: stockTotal, 
+      stock_por_talla: stockPorTalla 
+    }).eq('id', item.producto_id);
+  }
 }
 
 function closeOrderModal() {
   document.getElementById('orderModal').classList.remove('active');
   editingOrderId = null;
+  editingOrderEstado = null;
+}
+
+// ==================== CLIENTES ====================
+async function loadCustomers() {
+  const { data, error } = await sb.from('clientes').select('*').order('creado_en', { ascending: false });
+  if (error) { showToast('Error cargando clientes'); return; }
+
+  const tbody = document.getElementById('customers-table');
+  if (!data || data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" class="px-6 py-4 text-center text-gray-500">Aún no hay clientes.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = data.map(c => `
+    <tr class="product-row">
+      <td class="px-6 py-4"><p class="text-sm font-semibold">${c.nombre} ${c.apellido}</p></td>
+      <td class="px-6 py-4 text-sm">${c.email}</td>
+      <td class="px-6 py-4 text-sm">${c.telefono || '-'}</td>
+      <td class="px-6 py-4 text-sm text-gray-600">${new Date(c.creado_en).toLocaleDateString('es-CR')}</td>
+    </tr>
+  `).join('');
 }
 
 // ==================== CONFIG ====================
 async function loadConfig() {
   const { data, error } = await sb.from('config').select('*');
   if (error) { showToast('Error cargando config'); return; }
-
   configData = {};
   data.forEach(item => { configData[item.clave] = { valor: item.valor, tipo: item.tipo }; });
   renderConfig();
@@ -709,7 +890,7 @@ function renderConfig() {
     ]},
     { titulo: 'Contacto', items: [
       { clave: 'instagram_url', label: 'URL de Instagram', tipo: 'text' },
-      { clave: 'whatsapp_numero', label: 'Número WhatsApp (con código país)', tipo: 'text' },
+      { clave: 'whatsapp_numero', label: 'Número WhatsApp', tipo: 'text' },
     ]}
   ];
 
@@ -739,7 +920,6 @@ function renderConfig() {
 async function handleConfigImageUpload(event, clave) {
   const file = event.target.files[0];
   if (!file) return;
-
   const mimeMap = { 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp', 'avif': 'image/avif', 'gif': 'image/gif' };
   const ext = file.name.split('.').pop().toLowerCase();
   let finalBlob = file;
@@ -757,7 +937,6 @@ async function handleConfigImageUpload(event, clave) {
 
   const baseName = file.name.replace(/\.[^.]+$/, '').replace(/\s+/g, '-').toLowerCase();
   const fileName = `config-${Date.now()}-${baseName}.${finalExt}`;
-
   showToast('Subiendo...');
 
   try {
@@ -766,9 +945,7 @@ async function handleConfigImageUpload(event, clave) {
       headers: { 'Content-Type': finalType },
       body: finalBlob
     });
-
     if (!response.ok) throw new Error('Error subiendo');
-
     const data = await response.json();
     configData[clave].valor = data.url;
     document.getElementById('preview-' + clave).src = data.url;
@@ -781,16 +958,13 @@ async function handleConfigImageUpload(event, clave) {
 
 async function saveConfig() {
   showToast('Guardando...');
-  const entries = Object.entries(configData);
   let errors = 0;
-
-  for (const [clave, item] of entries) {
+  for (const [clave, item] of Object.entries(configData)) {
     const { error } = await sb.from('config').upsert({ clave, valor: item.valor, tipo: item.tipo, actualizado_en: new Date().toISOString() }, { onConflict: 'clave' });
-    if (error) { console.error('Error guardando', clave, error); errors++; }
+    if (error) { console.error('Error', clave, error); errors++; }
   }
-
-  if (errors === 0) showToast('✅ Todo guardado. Recargá la tienda.');
-  else showToast(`${errors} error(es) al guardar.`);
+  if (errors === 0) showToast('✅ Todo guardado');
+  else showToast(`${errors} error(es)`);
 }
 
 // ==================== MODAL ====================
@@ -799,16 +973,18 @@ function openProductModal() {
   uploadedImages = [];
   selectedTallas = [];
   selectedColores = [];
+  stockPorTalla = {};
   document.getElementById('productModalTitle').textContent = 'Nuevo producto';
   document.getElementById('prod-nombre').value = '';
   document.getElementById('prod-sku').value = '';
   document.getElementById('prod-descripcion').value = '';
   document.getElementById('prod-precio').value = '';
   document.getElementById('prod-precio-oferta').value = '';
-  document.getElementById('prod-stock').value = '';
   document.getElementById('prod-nuevo').checked = false;
   document.getElementById('prod-trending').checked = false;
   document.getElementById('imagePreviews').innerHTML = '';
+  document.getElementById('stock-por-talla').innerHTML = '';
+  document.getElementById('stock-total-display').textContent = '0';
   document.querySelectorAll('.size-option, .color-option').forEach(el => el.classList.remove('selected'));
   document.getElementById('productModal').classList.add('active');
 }
