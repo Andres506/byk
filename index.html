@@ -1,16 +1,71 @@
 <!DOCTYPE html>
 <html lang="es">
+<!DOCTYPE html>
+<html lang="es">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0"/>
 <meta name="theme-color" content="#0a0a0a"/>
-<title>BYK — Original no se hace, se nace</title>
+
+<!-- SEO -->
+<title>BYK Costa Rica — Sneakers, ropa y accesorios originales</title>
+<meta name="description" content="Tienda de sneakers, ropa y accesorios 100% originales en Costa Rica. Envíos a todo el país. Nike, Adidas, New Balance y más. Original no se hace, se nace.">
+<meta name="keywords" content="sneakers costa rica, tenis originales, nike costa rica, adidas, ropa urbana, byk, tienda sneakers san jose">
+<meta name="author" content="BYK">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://byk-cr.vercel.app/">
+
+<!-- Open Graph (WhatsApp, Facebook, Instagram) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="BYK — Original no se hace, se nace">
+<meta property="og:description" content="Sneakers, ropa y accesorios 100% originales. Envíos a todo Costa Rica.">
+<meta property="og:image" content="https://images.unsplash.com/photo-1556906781-9a412961c28c?w=1200&q=80">
+<meta property="og:url" content="https://byk-cr.vercel.app/">
+<meta property="og:locale" content="es_CR">
+<meta property="og:site_name" content="BYK">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BYK — Original no se hace, se nace">
+<meta name="twitter:description" content="Sneakers, ropa y accesorios 100% originales. Envíos a todo Costa Rica.">
+<meta name="twitter:image" content="https://images.unsplash.com/photo-1556906781-9a412961c28c?w=1200&q=80">
+
+<!-- Favicon (SVG inline, no necesita archivo) -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' font-weight='900' fill='%23e31837'>B</text></svg>">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' font-weight='900' fill='%23e31837'>B</text></svg>">
+
+<!-- Preconnect para performance -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://dbyzwdogpyebogostfin.supabase.co">
+
+<!-- Fuentes -->
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<!-- Tailwind y Supabase -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+
+<!-- Schema.org para Google (productos) -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Store",
+  "name": "BYK",
+  "description": "Tienda de sneakers, ropa y accesorios originales en Costa Rica",
+  "url": "https://byk-cr.vercel.app/",
+  "logo": "https://byk-cr.vercel.app/favicon.svg",
+  "address": {
+    "@type": "PostalAddress",
+    "addressLocality": "San José",
+    "addressCountry": "CR"
+  },
+  "sameAs": [
+    "https://instagram.com/byk.cr"
+  ]
+}
+</script>
+
 <style>
   :root { --bg: #ffffff; --fg: #0a0a0a; --red: #e31837; --gray: #f5f5f5; --muted: #666666; --border: #e5e5e5; }
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -557,7 +612,14 @@
       </div>
     </div>
     <div><p class="font-bold text-xs md:text-sm mb-3 md:mb-4">Tienda</p><ul class="space-y-2 text-xs md:text-sm text-white/60"><li><a href="#" onclick="showScreen('category', 'hombre')" class="hover:text-[#e31837]">Hombre</a></li><li><a href="#" onclick="showScreen('category', 'mujer')" class="hover:text-[#e31837]">Mujer</a></li><li><a href="#" onclick="showScreen('category', 'sneakers')" class="hover:text-[#e31837]">Sneakers</a></li><li><a href="#" onclick="showScreen('category', 'accesorios')" class="hover:text-[#e31837]">Accesorios</a></li><li><a href="#" onclick="showScreen('category', 'sale')" class="hover:text-[#e31837] text-[#e31837]">Sale</a></li></ul></div>
-    <div><p class="font-bold text-xs md:text-sm mb-3 md:mb-4">Ayuda</p><ul class="space-y-2 text-xs md:text-sm text-white/60"><li><a href="#" class="hover:text-[#e31837]">Envíos</a></li><li><a href="#" class="hover:text-[#e31837]">Devoluciones</a></li><li><a href="#" class="hover:text-[#e31837]">Guía de tallas</a></li><li><a href="#" class="hover:text-[#e31837]">Contacto</a></li></ul></div>
+    <div><p class="font-bold text-xs md:text-sm mb-3 md:mb-4"><div><p class="font-bold text-xs md:text-sm mb-3 md:mb-4">Ayuda</p>
+  <ul class="space-y-2 text-xs md:text-sm text-white/60">
+    <li><a href="legal.html#envios" class="hover:text-[#e31837]">Envíos</a></li>
+    <li><a href="legal.html#devoluciones" class="hover:text-[#e31837]">Devoluciones</a></li>
+    <li><a href="legal.html#terminos" class="hover:text-[#e31837]">Términos y condiciones</a></li>
+    <li><a href="legal.html#privacidad" class="hover:text-[#e31837]">Política de privacidad</a></li>
+  </ul>
+</div>Envíos</a></li><li><a href="#" class="hover:text-[#e31837]">Devoluciones</a></li><li><a href="#" class="hover:text-[#e31837]">Guía de tallas</a></li><li><a href="#" class="hover:text-[#e31837]">Contacto</a></li></ul></div>
     <div class="col-span-2 md:col-span-1"><p class="font-bold text-xs md:text-sm mb-3 md:mb-4">BYK</p><ul class="space-y-2 text-xs md:text-sm text-white/60"><li><a href="#" class="hover:text-[#e31837]">Sobre nosotros</a></li><li><a href="#" class="hover:text-[#e31837]">Tiendas físicas</a></li><li><a href="#" class="hover:text-[#e31837]">Trabaja con nosotros</a></li></ul></div>
   </div>
   <div class="border-t border-white/20 pt-6 md:pt-8 flex flex-col md:flex-row justify-between items-center gap-3 md:gap-4 text-[10px] md:text-xs text-white/40">
